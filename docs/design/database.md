@@ -70,8 +70,8 @@ erDiagram
                  int quantity
                  decimal unit_price }
     page_visit { bigint product_id PK, FK
-                 date date PK
-                 int count }
+        date visit_date PK
+        int visit_count }
 ```
 
 ## Rules
