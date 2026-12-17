@@ -85,8 +85,7 @@ Vitrina is a web application for a single store. Each product has its own intera
 | template | id, code, name, preview_url |
 | customer_order | id, customer_name, phone, city, address, status, created_at |
 | order_item | order_id, product_id, quantity, unit_price |
-| page_visit | product_id, date, count |
-
+| page_visit | product_id, visit_date, visit_count |
 Product features and FAQ entries will be added to the data model during the design phase.
 
 ## 9. Milestones
