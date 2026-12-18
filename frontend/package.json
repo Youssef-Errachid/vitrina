@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:backend": "vite build --outDir ../backend/src/main/resources/static --emptyOutDir"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",

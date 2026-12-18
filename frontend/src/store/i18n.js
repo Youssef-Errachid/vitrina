@@ -1,0 +1,142 @@
+// Store interface texts. Product content itself comes from the API in the same three languages.
+export const STORE_LANGS = [
+  { code: 'ar', label: 'العربية', dir: 'rtl' },
+  { code: 'fr', label: 'Français', dir: 'ltr' },
+  { code: 'en', label: 'English', dir: 'ltr' },
+]
+
+export const FALLBACK_LANG = 'fr'
+
+const MESSAGES = {
+  fr: {
+    search: 'Rechercher un produit…',
+    all: 'Tout',
+    noProducts: 'Aucun produit trouvé.',
+    explore: 'Découvrir tous les produits',
+    backToStore: '← Tous les produits',
+    orderNow: 'Commander maintenant',
+    description: 'Description',
+    features: 'Caractéristiques',
+    faq: 'Questions fréquentes',
+    orderTitle: 'Passer la commande',
+    name: 'Nom complet',
+    phone: 'Numéro WhatsApp',
+    city: 'Ville',
+    address: 'Adresse',
+    quantity: 'Quantité',
+    confirmOrder: 'Confirmer la commande',
+    sending: 'Envoi…',
+    cod: 'Paiement à la livraison',
+    total: 'Total',
+    orderReceived: 'Commande reçue !',
+    orderNumber: 'Commande n°{id}',
+    orderNext: 'Nous vous contacterons sur WhatsApp pour confirmer la livraison.',
+    openWhatsApp: 'Ouvrir WhatsApp',
+    waMessage: 'Bonjour, je viens de passer la commande n°{id} : {product} x{qty}, total {total} (paiement à la livraison).',
+    currency: 'DH',
+    loading: 'Chargement…',
+    notFound: 'Ce produit n’est pas disponible.',
+    errorForm: 'Vérifiez les informations saisies.',
+    errorTooMany: 'Trop de commandes. Réessayez dans quelques minutes.',
+    errorUnavailable: 'Ce produit n’est plus disponible.',
+    errorGeneric: 'Une erreur est survenue. Réessayez.',
+    preview: 'Aperçu — le formulaire de commande est désactivé.',
+  },
+  ar: {
+    search: 'ابحث عن منتج…',
+    all: 'الكل',
+    noProducts: 'لا توجد منتجات.',
+    explore: 'اكتشف جميع المنتجات',
+    backToStore: '→ جميع المنتجات',
+    orderNow: 'اطلب الآن',
+    description: 'الوصف',
+    features: 'المميزات',
+    faq: 'الأسئلة الشائعة',
+    orderTitle: 'إتمام الطلب',
+    name: 'الاسم الكامل',
+    phone: 'رقم الواتساب',
+    city: 'المدينة',
+    address: 'العنوان',
+    quantity: 'الكمية',
+    confirmOrder: 'تأكيد الطلب',
+    sending: 'جارٍ الإرسال…',
+    cod: 'الدفع عند الاستلام',
+    total: 'المجموع',
+    orderReceived: 'تم استلام طلبك!',
+    orderNumber: 'الطلب رقم {id}',
+    orderNext: 'سنتواصل معك عبر واتساب لتأكيد التوصيل.',
+    openWhatsApp: 'فتح واتساب',
+    waMessage: 'مرحبا، لقد قمت للتو بالطلب رقم {id}: {product} x{qty}، المجموع {total} (الدفع عند الاستلام).',
+    currency: 'درهم',
+    loading: 'جارٍ التحميل…',
+    notFound: 'هذا المنتج غير متوفر.',
+    errorForm: 'يرجى التحقق من المعلومات.',
+    errorTooMany: 'طلبات كثيرة. حاول مرة أخرى بعد بضع دقائق.',
+    errorUnavailable: 'هذا المنتج لم يعد متوفرا.',
+    errorGeneric: 'حدث خطأ. حاول مرة أخرى.',
+    preview: 'معاينة — نموذج الطلب معطل.',
+  },
+  en: {
+    search: 'Search for a product…',
+    all: 'All',
+    noProducts: 'No products found.',
+    explore: 'Explore all products',
+    backToStore: '← All products',
+    orderNow: 'Order now',
+    description: 'Description',
+    features: 'Features',
+    faq: 'FAQ',
+    orderTitle: 'Place your order',
+    name: 'Full name',
+    phone: 'WhatsApp number',
+    city: 'City',
+    address: 'Address',
+    quantity: 'Quantity',
+    confirmOrder: 'Confirm order',
+    sending: 'Sending…',
+    cod: 'Cash on delivery',
+    total: 'Total',
+    orderReceived: 'Order received!',
+    orderNumber: 'Order #{id}',
+    orderNext: 'We will contact you on WhatsApp to confirm delivery.',
+    openWhatsApp: 'Open WhatsApp',
+    waMessage: 'Hello, I just placed order #{id}: {product} x{qty}, total {total} (cash on delivery).',
+    currency: 'MAD',
+    loading: 'Loading…',
+    notFound: 'This product is not available.',
+    errorForm: 'Please check your details.',
+    errorTooMany: 'Too many orders. Please try again in a few minutes.',
+    errorUnavailable: 'This product is no longer available.',
+    errorGeneric: 'Something went wrong. Please try again.',
+    preview: 'Preview — the order form is disabled.',
+  },
+}
+
+export function translate(lang, key, vars = {}) {
+  const text = MESSAGES[lang]?.[key] ?? MESSAGES[FALLBACK_LANG][key] ?? key
+  return text.replace(/\{(\w+)\}/g, (_, name) => vars[name] ?? '')
+}
+
+// ?lang= in the link, then the visitor's last choice, then the browser language, then French.
+export function initialLang() {
+  const supported = STORE_LANGS.map((l) => l.code)
+  const fromUrl = new URLSearchParams(window.location.search).get('lang')
+  if (supported.includes(fromUrl)) return fromUrl
+  try {
+    const saved = localStorage.getItem('vitrina.lang')
+    if (supported.includes(saved)) return saved
+  } catch {
+    // storage unavailable
+  }
+  for (const browserLang of navigator.languages ?? [navigator.language]) {
+    const code = browserLang?.slice(0, 2).toLowerCase()
+    if (supported.includes(code)) return code
+  }
+  return FALLBACK_LANG
+}
+
+// Picks the visitor's language from a { ar, fr, en } map, falling back to any filled one.
+export function pick(map, lang) {
+  if (!map) return undefined
+  return map[lang] ?? map[FALLBACK_LANG] ?? map.en ?? map.ar
+}

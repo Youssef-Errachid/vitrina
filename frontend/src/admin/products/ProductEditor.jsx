@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useLocation, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { api } from '../../lib/api'
 import { slugify } from '../../lib/format'
 import { byLang, displayName, LANGS } from '../../lib/langs'
@@ -270,6 +270,15 @@ export default function ProductEditor({ product, categories, templates }) {
         <Button variant="success" disabled={save.isPending} onClick={() => submit('PUBLISHED')}>
           {form.status === 'PUBLISHED' ? 'Save (published)' : 'Save & publish'}
         </Button>
+        {product && (
+          <Link
+            to={`/admin/products/${product.id}/preview`}
+            target="_blank"
+            className="inline-flex items-center rounded-lg bg-white px-4 py-2 text-sm font-medium text-slate-900 ring-1 ring-slate-300 hover:bg-slate-50"
+          >
+            Preview
+          </Link>
+        )}
         {product && (
           <Button
             variant="danger"

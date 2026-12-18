@@ -3,7 +3,6 @@ import { createRoot } from 'react-dom/client'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router'
 import './index.css'
-import App from './App.jsx'
 import NotFound from './NotFound.jsx'
 import AdminLayout from './admin/AdminLayout.jsx'
 import LoginPage from './admin/LoginPage.jsx'
@@ -11,7 +10,11 @@ import RequireAuth from './admin/RequireAuth.jsx'
 import CategoriesPage from './admin/categories/CategoriesPage.jsx'
 import OrdersPage from './admin/orders/OrdersPage.jsx'
 import ProductFormPage from './admin/products/ProductFormPage.jsx'
+import PreviewPage from './admin/products/PreviewPage.jsx'
 import ProductsPage from './admin/products/ProductsPage.jsx'
+import ProductPage from './store/ProductPage.jsx'
+import StoreLayout from './store/StoreLayout.jsx'
+import StorePage from './store/StorePage.jsx'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -24,12 +27,22 @@ const queryClient = new QueryClient({
 })
 
 const router = createBrowserRouter([
-  { path: '/', element: <App /> }, // public store, built next
+  {
+    element: <StoreLayout />,
+    children: [
+      { path: '/', element: <StorePage /> },
+      { path: '/p/:slug', element: <ProductPage /> },
+    ],
+  },
   { path: '/admin/login', element: <LoginPage /> },
   {
     path: '/admin',
     element: <RequireAuth />,
     children: [
+      {
+        element: <StoreLayout />,
+        children: [{ path: 'products/:id/preview', element: <PreviewPage /> }],
+      },
       {
         element: <AdminLayout />,
         children: [
