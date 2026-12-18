@@ -1,6 +1,8 @@
 package com.vitrina.product.entity;
 
 import com.vitrina.category.entity.Category;
+import com.vitrina.media.entity.Media;
+import com.vitrina.media.entity.MediaKind;
 import com.vitrina.template.entity.Template;
 import jakarta.persistence.*;
 import org.hibernate.annotations.BatchSize;
@@ -62,6 +64,11 @@ public class Product {
     @BatchSize(size = 50)
     private List<ProductFaq> faqs = new ArrayList<>();
 
+    @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("position ASC")
+    @BatchSize(size = 50)
+    private List<Media> media = new ArrayList<>();
+
     protected Product() {
     }
 
@@ -97,6 +104,13 @@ public class Product {
         }
     }
 
+    // New media goes to the end.
+    public Media addMedia(MediaKind kind, String url) {
+        Media item = new Media(this, kind, url, media.size());
+        media.add(item);
+        return item;
+    }
+
     public Long getId() { return id; }
     public Category getCategory() { return category; }
     public Template getTemplate() { return template; }
@@ -107,4 +121,5 @@ public class Product {
     public Map<String, ProductTranslation> getTranslations() { return translations; }
     public List<ProductFeature> getFeatures() { return features; }
     public List<ProductFaq> getFaqs() { return faqs; }
+    public List<Media> getMedia() { return media; }
 }

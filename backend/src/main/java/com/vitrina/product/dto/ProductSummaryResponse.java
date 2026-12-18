@@ -5,7 +5,7 @@ import com.vitrina.product.entity.ProductStatus;
 import java.math.BigDecimal;
 import java.util.Map;
 
-// Light version for lists (store and admin table).
+// Light version for lists (store and admin table); imageUrl is the first image, or null.
 public record ProductSummaryResponse(
         Long id,
         String slug,
@@ -13,5 +13,6 @@ public record ProductSummaryResponse(
         BigDecimal oldPrice,
         ProductStatus status,
         Long categoryId,
-        Map<String, String> names) {
+        Map<String, String> names,
+        String imageUrl) {
 }

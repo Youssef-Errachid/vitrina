@@ -2,6 +2,8 @@ package com.vitrina.product.service;
 
 import com.vitrina.category.entity.Category;
 import com.vitrina.category.repository.CategoryRepository;
+import com.vitrina.media.entity.Media;
+import com.vitrina.media.service.MediaService;
 import com.vitrina.product.dto.*;
 import com.vitrina.product.entity.*;
 import com.vitrina.product.mapper.ProductMapper;
@@ -28,13 +30,15 @@ public class ProductService {
     private final CategoryRepository categories;
     private final TemplateRepository templates;
     private final ProductMapper mapper;
+    private final MediaService mediaService;
 
     public ProductService(ProductRepository products, CategoryRepository categories,
-                          TemplateRepository templates, ProductMapper mapper) {
+                          TemplateRepository templates, ProductMapper mapper, MediaService mediaService) {
         this.products = products;
         this.categories = categories;
         this.templates = templates;
         this.mapper = mapper;
+        this.mediaService = mediaService;
     }
 
     // ---------- public ----------
@@ -105,12 +109,15 @@ public class ProductService {
     @Transactional
     public void delete(Long id) {
         Product product = getOrThrow(id);
+        List<Media> files = List.copyOf(product.getMedia());
         try {
             products.delete(product);
             products.flush();
         } catch (DataIntegrityViolationException e) {
             throw conflict("Product has orders, set it back to draft instead");
         }
+        // Rows are gone; now remove the files (a failure is only logged).
+        files.forEach(m -> mediaService.deleteQuietly(m.getUrl(), m.getType()));
     }
 
     // ---------- helpers ----------

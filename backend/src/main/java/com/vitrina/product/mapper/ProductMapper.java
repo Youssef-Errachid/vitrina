@@ -1,15 +1,20 @@
 package com.vitrina.product.mapper;
 
+import com.vitrina.media.dto.MediaResponse;
+import com.vitrina.media.entity.Media;
+import com.vitrina.media.entity.MediaKind;
+import com.vitrina.media.mapper.MediaMapper;
 import com.vitrina.product.dto.*;
 import com.vitrina.product.entity.*;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
+import org.mapstruct.Named;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-@Mapper(componentModel = "spring")
+@Mapper(componentModel = "spring", uses = MediaMapper.class)
 public interface ProductMapper {
 
     @Mapping(target = "categoryId", source = "category.id")
@@ -19,7 +24,10 @@ public interface ProductMapper {
 
     @Mapping(target = "categoryId", source = "category.id")
     @Mapping(target = "names", source = "translations")
+    @Mapping(target = "imageUrl", source = "media", qualifiedByName = "firstImageUrl")
     ProductSummaryResponse toSummary(Product product);
+
+    List<MediaResponse> toMediaResponses(List<Media> media);
 
     Map<String, ProductText> toTexts(Map<String, ProductTranslation> translations);
 
@@ -36,6 +44,15 @@ public interface ProductMapper {
     Map<String, FaqText> toFaqTexts(Map<String, FaqTranslation> texts);
 
     FaqText toFaqText(FaqTranslation text);
+
+    @Named("firstImageUrl")
+    default String firstImageUrl(List<Media> media) {
+        return media.stream()
+                .filter(m -> m.getType() == MediaKind.IMAGE)
+                .map(Media::getUrl)
+                .findFirst()
+                .orElse(null);
+    }
 
     // lang -> name only, for list views
     default Map<String, String> toNames(Map<String, ProductTranslation> translations) {

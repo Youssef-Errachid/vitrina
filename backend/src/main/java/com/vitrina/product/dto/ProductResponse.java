@@ -1,5 +1,6 @@
 package com.vitrina.product.dto;
 
+import com.vitrina.media.dto.MediaResponse;
 import com.vitrina.product.entity.ProductStatus;
 
 import java.math.BigDecimal;
@@ -18,5 +19,6 @@ public record ProductResponse(
         String templateCode,
         Map<String, ProductText> translations,
         List<FeatureResponse> features,
-        List<FaqResponse> faqs) {
+        List<FaqResponse> faqs,
+        List<MediaResponse> media) {
 }
