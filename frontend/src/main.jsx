@@ -1,10 +1,55 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { createBrowserRouter, Navigate, RouterProvider } from 'react-router'
 import './index.css'
 import App from './App.jsx'
+import NotFound from './NotFound.jsx'
+import AdminLayout from './admin/AdminLayout.jsx'
+import LoginPage from './admin/LoginPage.jsx'
+import RequireAuth from './admin/RequireAuth.jsx'
+import CategoriesPage from './admin/categories/CategoriesPage.jsx'
+import OrdersPage from './admin/orders/OrdersPage.jsx'
+import ProductFormPage from './admin/products/ProductFormPage.jsx'
+import ProductsPage from './admin/products/ProductsPage.jsx'
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      refetchOnWindowFocus: false,
+      // Retry only server/network errors, not 4xx answers.
+      retry: (count, error) => count < 2 && !(error?.status >= 400 && error?.status < 500),
+    },
+  },
+})
+
+const router = createBrowserRouter([
+  { path: '/', element: <App /> }, // public store, built next
+  { path: '/admin/login', element: <LoginPage /> },
+  {
+    path: '/admin',
+    element: <RequireAuth />,
+    children: [
+      {
+        element: <AdminLayout />,
+        children: [
+          { index: true, element: <Navigate to="orders" replace /> },
+          { path: 'orders', element: <OrdersPage /> },
+          { path: 'products', element: <ProductsPage /> },
+          { path: 'products/new', element: <ProductFormPage /> },
+          { path: 'products/:id', element: <ProductFormPage /> },
+          { path: 'categories', element: <CategoriesPage /> },
+        ],
+      },
+    ],
+  },
+  { path: '*', element: <NotFound /> },
+])
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <App />
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>
   </StrictMode>,
 )
