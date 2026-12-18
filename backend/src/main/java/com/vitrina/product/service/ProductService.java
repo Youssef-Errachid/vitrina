@@ -1,5 +1,6 @@
 package com.vitrina.product.service;
 
+import com.vitrina.cache.ProductCache;
 import com.vitrina.category.entity.Category;
 import com.vitrina.category.repository.CategoryRepository;
 import com.vitrina.media.entity.Media;
@@ -31,14 +32,17 @@ public class ProductService {
     private final TemplateRepository templates;
     private final ProductMapper mapper;
     private final MediaService mediaService;
+    private final ProductCache cache;
 
     public ProductService(ProductRepository products, CategoryRepository categories,
-                          TemplateRepository templates, ProductMapper mapper, MediaService mediaService) {
+                          TemplateRepository templates, ProductMapper mapper, MediaService mediaService,
+                          ProductCache cache) {
         this.products = products;
         this.categories = categories;
         this.templates = templates;
         this.mapper = mapper;
         this.mediaService = mediaService;
+        this.cache = cache;
     }
 
     // ---------- public ----------
@@ -46,15 +50,25 @@ public class ProductService {
     @Transactional(readOnly = true)
     public List<ProductSummaryResponse> findPublished(Long categoryId, String search) {
         String cleanSearch = (search == null || search.isBlank()) ? null : search.trim();
-        return products.search(ProductStatus.PUBLISHED, categoryId, cleanSearch)
+        if (cleanSearch != null) { // searches are too varied to be worth caching
+            return searchPublished(categoryId, cleanSearch);
+        }
+        String key = "list:" + (categoryId == null ? "all" : categoryId);
+        return List.of(cache.get(key, ProductSummaryResponse[].class,
+                () -> searchPublished(categoryId, null).toArray(ProductSummaryResponse[]::new)));
+    }
+
+    private List<ProductSummaryResponse> searchPublished(Long categoryId, String search) {
+        return products.search(ProductStatus.PUBLISHED, categoryId, search)
                 .stream().map(mapper::toSummary).toList();
     }
 
     @Transactional(readOnly = true)
     public ProductResponse findPublishedBySlug(String slug) {
-        return products.findBySlugAndStatus(slug, ProductStatus.PUBLISHED)
-                .map(mapper::toResponse)
-                .orElseThrow(this::notFound);
+        return cache.get("product:" + slug, ProductResponse.class, () ->
+                products.findBySlugAndStatus(slug, ProductStatus.PUBLISHED)
+                        .map(mapper::toResponse)
+                        .orElseThrow(this::notFound));
     }
 
     // ---------- admin ----------
@@ -83,6 +97,7 @@ public class ProductService {
                 request.oldPrice(), request.status(), translations);
         product.replaceFeatures(features);
         product.replaceFaqs(faqs);
+        cache.evictAfterCommit();
         return mapper.toResponse(products.save(product));
     }
 
@@ -102,6 +117,7 @@ public class ProductService {
         product.replaceFeatures(features);
         product.replaceFaqs(faqs);
         products.flush(); // assigns ids to new features/FAQs before mapping
+        cache.evictAfterCommit();
         return mapper.toResponse(product);
     }
 
@@ -116,6 +132,7 @@ public class ProductService {
         } catch (DataIntegrityViolationException e) {
             throw conflict("Product has orders, set it back to draft instead");
         }
+        cache.evictAfterCommit();
         // Rows are gone; now remove the files (a failure is only logged).
         files.forEach(m -> mediaService.deleteQuietly(m.getUrl(), m.getType()));
     }
