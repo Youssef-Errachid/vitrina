@@ -3,6 +3,7 @@ package com.vitrina.auth.config;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.*;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -27,6 +28,9 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/public/**", "/error").permitAll()
                         .requestMatchers("/api/admin/**").hasAuthority("SCOPE_ADMIN")
+                        // React app pages and built files; admin data stays protected by /api/admin/**
+                        .requestMatchers(HttpMethod.GET, "/", "/p/**", "/admin", "/admin/**",
+                                "/assets/**", "/favicon.svg").permitAll()
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults()))
                 .build();
