@@ -1,0 +1,17 @@
+package com.vitrina.product.dto;
+
+import com.vitrina.product.entity.ProductStatus;
+
+import java.math.BigDecimal;
+import java.util.Map;
+
+// Light version for lists (store and admin table).
+public record ProductSummaryResponse(
+        Long id,
+        String slug,
+        BigDecimal price,
+        BigDecimal oldPrice,
+        ProductStatus status,
+        Long categoryId,
+        Map<String, String> names) {
+}
