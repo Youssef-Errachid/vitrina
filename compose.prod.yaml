@@ -3,6 +3,7 @@
 services:
   app:
     build: .
+    image: ${APP_IMAGE:-vitrina-app}
     restart: unless-stopped
     depends_on:
       mysql:
