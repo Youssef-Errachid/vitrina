@@ -28,10 +28,12 @@ import java.util.Map;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -167,5 +169,71 @@ class MediaControllerTest {
         mockMvc.perform(get("/api/public/products"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].imageUrl").value(containsString("q_auto,f_auto")));
+    }
+    @Test
+    void upload_fiveImages_ok_sixthRejected_withoutCallingStorage() throws Exception {
+        for (int i = 0; i < 5; i++) {
+            upload("img" + i + ".jpg");
+        }
+        mockMvc.perform(multipart("/api/admin/products/{id}/media", productId).file(image("six.jpg")).with(admin()))
+                .andExpect(status().isBadRequest());
+        verify(storage, times(5)).upload(any(), any(), anyString(), any());
+        mockMvc.perform(get("/api/admin/products/{id}", productId).with(admin()))
+                .andExpect(jsonPath("$.media", hasSize(5)));
+    }
+
+    @Test
+    void upload_videosDoNotCountAsImages() throws Exception {
+        for (int i = 0; i < 5; i++) {
+            upload("img" + i + ".jpg");
+        }
+        MockMultipartFile video = new MockMultipartFile("file", "clip.mp4", "video/mp4", new byte[]{1, 2, 3});
+        mockMvc.perform(multipart("/api/admin/products/{id}/media", productId).file(video).with(admin()))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.type").value("VIDEO"));
+    }
+
+    @Test
+    void upload_oneImage_isEnough() throws Exception {
+        upload("only.jpg");
+        mockMvc.perform(get("/api/public/products/runner"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.media", hasSize(1)))
+                .andExpect(jsonPath("$.media[0].position").value(0));
+    }
+
+    @Test
+    void replace_keepsPosition_andDeletesOldFile() throws Exception {
+        upload("a.jpg");
+        Long second = upload("b.jpg");
+        String oldUrl = JsonPath.read(mockMvc.perform(get("/api/admin/products/{id}", productId).with(admin()))
+                .andReturn().getResponse().getContentAsString(), "$.media[1].url");
+
+        mockMvc.perform(multipart("/api/admin/products/{id}/media/{mediaId}", productId, second)
+                        .file(image("better.jpg")).with(admin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(second.intValue()))
+                .andExpect(jsonPath("$.position").value(1))
+                .andExpect(jsonPath("$.url").value(not(oldUrl)));
+        verify(storage).delete(oldUrl, MediaKind.IMAGE);
+    }
+
+    @Test
+    void replace_whenFiveImages_isAllowed() throws Exception {
+        Long first = upload("a.jpg");
+        for (int i = 0; i < 4; i++) {
+            upload("img" + i + ".jpg");
+        }
+        mockMvc.perform(multipart("/api/admin/products/{id}/media/{mediaId}", productId, first)
+                        .file(image("new-main.jpg")).with(admin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.position").value(0));
+    }
+
+    @Test
+    void replace_unknownMedia_returns404() throws Exception {
+        mockMvc.perform(multipart("/api/admin/products/{id}/media/{mediaId}", productId, 999999)
+                        .file(image("x.jpg")).with(admin()))
+                .andExpect(status().isNotFound());
     }
 }

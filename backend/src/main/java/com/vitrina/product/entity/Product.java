@@ -73,6 +73,18 @@ public class Product {
     @BatchSize(size = 50)
     private List<Media> media = new ArrayList<>();
 
+    @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("position ASC")
+    @BatchSize(size = 50)
+    private List<ProductReview> reviews = new ArrayList<>();
+
+    // Related products chosen by the admin, stored in product_related.
+    @ElementCollection
+    @CollectionTable(name = "product_related", joinColumns = @JoinColumn(name = "product_id"))
+    @OrderBy("position ASC")
+    @BatchSize(size = 50)
+    private List<RelatedLink> relatedLinks = new ArrayList<>();
+
     protected Product() {
     }
 
@@ -108,6 +120,26 @@ public class Product {
         }
     }
 
+    public void replaceReviews(List<ProductReview.Data> reviewData) {
+        reviews.clear();
+        for (int i = 0; i < reviewData.size(); i++) {
+            ProductReview.Data r = reviewData.get(i);
+            reviews.add(new ProductReview(this, i, r.author(), r.city(), r.rating(), r.body()));
+        }
+    }
+
+    public void replaceRelated(List<Long> relatedIds) {
+        relatedLinks.clear();
+        for (int i = 0; i < relatedIds.size(); i++) {
+            relatedLinks.add(new RelatedLink(relatedIds.get(i), i));
+        }
+    }
+
+    // Only the template changes: content, media, reviews and theme options stay as they are.
+    public void changeTemplate(Template template) {
+        this.template = template;
+    }
+
     public void changeTheme(String themeConfig) {
         this.themeConfig = themeConfig;
     }
@@ -131,4 +163,7 @@ public class Product {
     public List<ProductFeature> getFeatures() { return features; }
     public List<ProductFaq> getFaqs() { return faqs; }
     public List<Media> getMedia() { return media; }
+    public List<ProductReview> getReviews() { return reviews; }
+    public List<RelatedLink> getRelatedLinks() { return relatedLinks; }
 }
+

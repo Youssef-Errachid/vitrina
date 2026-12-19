@@ -1,44 +1,8 @@
-import { useState } from 'react'
 import { Link } from 'react-router'
 import { pick } from './i18n'
 import { useLang } from './useLang'
 
-// Building blocks shared by the three templates; each template arranges and styles them.
-
-export function MediaCarousel({ media, name, className = '', rounded = 'rounded-2xl' }) {
-  const [index, setIndex] = useState(0)
-  if (media.length === 0) {
-    return <div className={`aspect-square w-full bg-slate-200 ${rounded} ${className}`} />
-  }
-  return (
-    <div className={className}>
-      <div
-        className={`flex aspect-square snap-x snap-mandatory overflow-x-auto overflow-y-hidden ${rounded} [scrollbar-width:none]`}
-        onScroll={(e) => {
-          const el = e.currentTarget
-          setIndex(Math.round(Math.abs(el.scrollLeft) / el.clientWidth))
-        }}
-      >
-        {media.map((m, i) => (
-          <div key={m.id} className="w-full shrink-0 snap-center">
-            {m.type === 'VIDEO' ? (
-              <video src={m.url} className="h-full w-full bg-black object-cover" controls playsInline muted preload="metadata" />
-            ) : (
-              <img src={m.url} alt={i === 0 ? name : ''} loading={i === 0 ? 'eager' : 'lazy'} className="h-full w-full object-cover" />
-            )}
-          </div>
-        ))}
-      </div>
-      {media.length > 1 && (
-        <div className="mt-3 flex justify-center gap-1.5">
-          {media.map((m, i) => (
-            <span key={m.id} className={`h-1.5 rounded-full transition-all ${i === index ? 'w-5 bg-current' : 'w-1.5 bg-current/30'}`} />
-          ))}
-        </div>
-      )}
-    </div>
-  )
-}
+// Building blocks shared by the templates; each template arranges and styles them.
 
 export function Price({ price, oldPrice, className = '', oldClassName = 'opacity-50', badgeClassName = 'bg-red-600 text-white' }) {
   const { money } = useLang()
@@ -120,3 +84,4 @@ export function OrderNowButton({ className }) {
 export function SectionTitle({ children, className = '' }) {
   return <h2 className={`mb-3 text-lg font-bold ${className}`}>{children}</h2>
 }
+

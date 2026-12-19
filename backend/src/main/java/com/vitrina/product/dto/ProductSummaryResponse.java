@@ -6,6 +6,7 @@ import java.math.BigDecimal;
 import java.util.Map;
 
 // Light version for lists (store and admin table); imageUrl is the first image, or null.
+// templateCode: shown in the admin list.
 public record ProductSummaryResponse(
         Long id,
         String slug,
@@ -14,5 +15,7 @@ public record ProductSummaryResponse(
         ProductStatus status,
         Long categoryId,
         Map<String, String> names,
-        String imageUrl) {
+        String imageUrl,
+        String templateCode) {
 }
+

@@ -208,7 +208,10 @@ class ProductControllerTest {
     void templates_asAdmin_returnsSeededTemplates() throws Exception {
         mockMvc.perform(get("/api/admin/templates").with(admin()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(3)))
-                .andExpect(jsonPath("$[0].code").value("classic"));
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[0].code").value("marketplace"))
+                .andExpect(jsonPath("$[0].description").isNotEmpty())
+                .andExpect(jsonPath("$[1].code").value("editorial"));
     }
 }
+

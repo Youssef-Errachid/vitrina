@@ -1,23 +1,17 @@
 import { useEffect } from 'react'
 import { pick } from './i18n'
-import BoldTemplate from './templates/BoldTemplate'
-import ClassicTemplate from './templates/ClassicTemplate'
-import MinimalTemplate from './templates/MinimalTemplate'
-import { DEFAULT_THEME, TEMPLATE_COLORS, textOn } from './templates/themes'
+import { getTemplate } from './templates/registry'
+import { resolveTheme } from './templates/themes'
 import { useLang } from './useLang'
 
-// template.code (seeded in V2__seed_templates.sql) -> component. Unknown codes fall back to classic.
-const TEMPLATES = { classic: ClassicTemplate, bold: BoldTemplate, minimal: MinimalTemplate }
-
-export default function ProductView({ product, preview = false }) {
+// Renders a product with its template. The template only receives product data plus its own
+// configuration (accent colour, visible sections, options), so any template can show any product.
+// banner=false hides the preview notice (template gallery thumbnails); the order form stays disabled.
+export default function ProductView({ product, preview = false, banner = true }) {
   const { lang, t } = useLang()
   const text = pick(product.translations, lang) ?? { name: product.slug }
-  const code = TEMPLATES[product.templateCode] ? product.templateCode : 'classic'
-  const Template = TEMPLATES[code]
-  // theme_config: custom colour and visible sections, or the template's defaults.
-  const theme = { ...DEFAULT_THEME, ...product.theme }
-  const accent = theme.primaryColor ?? TEMPLATE_COLORS[code]
-  const show = { description: theme.showDescription, features: theme.showFeatures, faq: theme.showFaq }
+  const { manifest, Component } = getTemplate(product.templateCode)
+  const { accent, onAccent, show, options } = resolveTheme(product.theme, manifest)
 
   useEffect(() => {
     document.title = `${text.name} · Vitrina`
@@ -25,13 +19,13 @@ export default function ProductView({ product, preview = false }) {
 
   return (
     <>
-      {preview && (
-        <p className="sticky top-0 z-20 bg-amber-300 px-4 py-2 text-center text-sm font-medium text-amber-950">
+      {preview && banner && (
+        <p className="sticky top-0 z-30 bg-amber-300 px-4 py-2 text-center text-sm font-medium text-amber-950">
           {t('preview')}
         </p>
       )}
-      <div style={{ '--accent': accent, '--on-accent': textOn(accent) }}>
-        <Template product={product} text={text} preview={preview} show={show} />
+      <div style={{ '--accent': accent, '--on-accent': onAccent }}>
+        <Component product={product} text={text} preview={preview} show={show} options={options} />
       </div>
     </>
   )

@@ -8,6 +8,8 @@ import java.util.List;
 import java.util.Map;
 
 // Full product, used by the product page and the admin form.
+// relatedIds: the admin's choice. related: what the page shows (published products only;
+// when the admin chose none, other published products of the same category).
 public record ProductResponse(
         Long id,
         String slug,
@@ -21,5 +23,13 @@ public record ProductResponse(
         List<FeatureResponse> features,
         List<FaqResponse> faqs,
         List<MediaResponse> media,
-        ThemeConfig theme) {
+        ThemeConfig theme,
+        List<ReviewResponse> reviews,
+        List<Long> relatedIds,
+        List<ProductSummaryResponse> related) {
+
+    public ProductResponse withRelated(List<ProductSummaryResponse> related) {
+        return new ProductResponse(id, slug, price, oldPrice, status, categoryId, templateId, templateCode,
+                translations, features, faqs, media, theme, reviews, relatedIds, related);
+    }
 }

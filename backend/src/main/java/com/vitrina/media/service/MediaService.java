@@ -30,6 +30,8 @@ public class MediaService {
     private static final Set<String> VIDEO_TYPES = Set.of("video/mp4", "video/webm", "video/quicktime");
     private static final long MAX_IMAGE_BYTES = 10L * 1024 * 1024; // Cloudinary free plan limit
     private static final long MAX_VIDEO_BYTES = 50L * 1024 * 1024;
+    // Image 1 is the main image, images 2-5 the gallery (videos are not counted). Same limit in MediaManager.jsx.
+    public static final int MAX_IMAGES = 5;
 
     private final ProductRepository products;
     private final MediaStorage storage;
@@ -47,6 +49,9 @@ public class MediaService {
     public MediaResponse upload(Long productId, MultipartFile file) {
         Product product = getProduct(productId);
         MediaKind kind = kindOf(file);
+        if (kind == MediaKind.IMAGE && imageCount(product) >= MAX_IMAGES) {
+            throw tooManyImages();
+        }
         String publicId = "vitrina/products/" + productId + "/" + UUID.randomUUID();
         String url = storage.upload(readBytes(file), file.getOriginalFilename(), publicId, kind);
         try {
@@ -58,6 +63,31 @@ public class MediaService {
             deleteQuietly(url, kind); // don't leave an orphan file in Cloudinary
             throw e;
         }
+    }
+
+    // Swaps the file of one media item, keeping its position (e.g. a better main image).
+    @Transactional
+    public MediaResponse replace(Long productId, Long mediaId, MultipartFile file) {
+        Product product = getProduct(productId);
+        Media media = findMedia(product, mediaId);
+        MediaKind kind = kindOf(file);
+        if (kind == MediaKind.IMAGE && media.getType() != MediaKind.IMAGE && imageCount(product) >= MAX_IMAGES) {
+            throw tooManyImages();
+        }
+        String oldUrl = media.getUrl();
+        MediaKind oldKind = media.getType();
+        String publicId = "vitrina/products/" + productId + "/" + UUID.randomUUID();
+        String url = storage.upload(readBytes(file), file.getOriginalFilename(), publicId, kind);
+        try {
+            media.replaceFile(kind, url);
+            products.flush();
+        } catch (RuntimeException e) {
+            deleteQuietly(url, kind);
+            throw e;
+        }
+        cache.evictAfterCommit();
+        deleteQuietly(oldUrl, oldKind); // the row already points to the new file
+        return mapper.toResponse(media);
     }
 
     @Transactional
@@ -82,10 +112,7 @@ public class MediaService {
     @Transactional
     public void delete(Long productId, Long mediaId) {
         Product product = getProduct(productId);
-        Media media = product.getMedia().stream()
-                .filter(m -> m.getId().equals(mediaId))
-                .findFirst()
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Media not found"));
+        Media media = findMedia(product, mediaId);
         storage.delete(media.getUrl(), media.getType());
         product.getMedia().remove(media); // orphanRemoval deletes the row
         for (int i = 0; i < product.getMedia().size(); i++) {
@@ -101,6 +128,22 @@ public class MediaService {
         } catch (RuntimeException e) {
             log.warn("Could not delete media file {}: {}", url, e.getMessage());
         }
+    }
+
+    private static long imageCount(Product product) {
+        return product.getMedia().stream().filter(m -> m.getType() == MediaKind.IMAGE).count();
+    }
+
+    private static ResponseStatusException tooManyImages() {
+        return new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                "A product can have at most " + MAX_IMAGES + " images. Remove or replace one first.");
+    }
+
+    private static Media findMedia(Product product, Long mediaId) {
+        return product.getMedia().stream()
+                .filter(m -> m.getId().equals(mediaId))
+                .findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Media not found"));
     }
 
     private Product getProduct(Long id) {
@@ -138,3 +181,4 @@ public class MediaService {
         }
     }
 }
+

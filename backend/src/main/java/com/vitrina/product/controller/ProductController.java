@@ -3,6 +3,7 @@ package com.vitrina.product.controller;
 import com.vitrina.product.dto.ProductRequest;
 import com.vitrina.product.dto.ProductResponse;
 import com.vitrina.product.dto.ProductSummaryResponse;
+import com.vitrina.product.dto.TemplateChangeRequest;
 import com.vitrina.product.service.ProductService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -53,9 +54,16 @@ public class ProductController {
         return service.update(id, request);
     }
 
+    // Switches the landing-page template without touching any product data.
+    @PutMapping("/api/admin/products/{id}/template")
+    public ProductResponse changeTemplate(@PathVariable Long id, @Valid @RequestBody TemplateChangeRequest request) {
+        return service.changeTemplate(id, request.templateId());
+    }
+
     @DeleteMapping("/api/admin/products/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {
         service.delete(id);
     }
 }
+
