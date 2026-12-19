@@ -20,7 +20,13 @@ public interface ProductMapper {
     @Mapping(target = "categoryId", source = "category.id")
     @Mapping(target = "templateId", source = "template.id")
     @Mapping(target = "templateCode", source = "template.code")
+    @Mapping(target = "theme", source = "themeConfig", qualifiedByName = "readTheme")
     ProductResponse toResponse(Product product);
+
+    @Named("readTheme")
+    default ThemeConfig readTheme(String json) {
+        return ThemeJson.read(json);
+    }
 
     @Mapping(target = "categoryId", source = "category.id")
     @Mapping(target = "names", source = "translations")

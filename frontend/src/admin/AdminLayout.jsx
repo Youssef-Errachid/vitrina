@@ -6,6 +6,7 @@ const LINKS = [
   { to: '/admin/orders', label: 'Orders' },
   { to: '/admin/products', label: 'Products' },
   { to: '/admin/categories', label: 'Categories' },
+  { to: '/admin/stats', label: 'Statistics' },
 ]
 
 export default function AdminLayout() {

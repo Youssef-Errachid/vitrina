@@ -8,6 +8,7 @@ import com.vitrina.media.service.MediaService;
 import com.vitrina.product.dto.*;
 import com.vitrina.product.entity.*;
 import com.vitrina.product.mapper.ProductMapper;
+import com.vitrina.product.mapper.ThemeJson;
 import com.vitrina.product.repository.ProductRepository;
 import com.vitrina.template.entity.Template;
 import com.vitrina.template.repository.TemplateRepository;
@@ -97,6 +98,7 @@ public class ProductService {
                 request.oldPrice(), request.status(), translations);
         product.replaceFeatures(features);
         product.replaceFaqs(faqs);
+        product.changeTheme(ThemeJson.write(request.theme()));
         cache.evictAfterCommit();
         return mapper.toResponse(products.save(product));
     }
@@ -116,6 +118,7 @@ public class ProductService {
                 request.oldPrice(), request.status(), translations);
         product.replaceFeatures(features);
         product.replaceFaqs(faqs);
+        product.changeTheme(ThemeJson.write(request.theme()));
         products.flush(); // assigns ids to new features/FAQs before mapping
         cache.evictAfterCommit();
         return mapper.toResponse(product);

@@ -20,5 +20,6 @@ public record ProductResponse(
         Map<String, ProductText> translations,
         List<FeatureResponse> features,
         List<FaqResponse> faqs,
-        List<MediaResponse> media) {
+        List<MediaResponse> media,
+        ThemeConfig theme) {
 }

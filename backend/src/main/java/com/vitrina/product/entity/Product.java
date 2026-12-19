@@ -15,7 +15,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-// theme_config is not mapped yet: it belongs to the template customization phase.
 @Entity
 @Table(name = "product")
 public class Product {
@@ -46,6 +45,11 @@ public class Product {
     @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(nullable = false, length = 20)
     private ProductStatus status = ProductStatus.DRAFT;
+
+    // JSON text (see ThemeConfig); the column type is JSON in MySQL and H2.
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "theme_config")
+    private String themeConfig;
 
     // lang -> name/description, stored in the product_translation table
     @ElementCollection
@@ -104,6 +108,10 @@ public class Product {
         }
     }
 
+    public void changeTheme(String themeConfig) {
+        this.themeConfig = themeConfig;
+    }
+
     // New media goes to the end.
     public Media addMedia(MediaKind kind, String url) {
         Media item = new Media(this, kind, url, media.size());
@@ -118,6 +126,7 @@ public class Product {
     public BigDecimal getPrice() { return price; }
     public BigDecimal getOldPrice() { return oldPrice; }
     public ProductStatus getStatus() { return status; }
+    public String getThemeConfig() { return themeConfig; }
     public Map<String, ProductTranslation> getTranslations() { return translations; }
     public List<ProductFeature> getFeatures() { return features; }
     public List<ProductFaq> getFaqs() { return faqs; }

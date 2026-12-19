@@ -3,6 +3,7 @@ import { pick } from './i18n'
 import BoldTemplate from './templates/BoldTemplate'
 import ClassicTemplate from './templates/ClassicTemplate'
 import MinimalTemplate from './templates/MinimalTemplate'
+import { DEFAULT_THEME, TEMPLATE_COLORS, textOn } from './templates/themes'
 import { useLang } from './useLang'
 
 // template.code (seeded in V2__seed_templates.sql) -> component. Unknown codes fall back to classic.
@@ -11,7 +12,12 @@ const TEMPLATES = { classic: ClassicTemplate, bold: BoldTemplate, minimal: Minim
 export default function ProductView({ product, preview = false }) {
   const { lang, t } = useLang()
   const text = pick(product.translations, lang) ?? { name: product.slug }
-  const Template = TEMPLATES[product.templateCode] ?? ClassicTemplate
+  const code = TEMPLATES[product.templateCode] ? product.templateCode : 'classic'
+  const Template = TEMPLATES[code]
+  // theme_config: custom colour and visible sections, or the template's defaults.
+  const theme = { ...DEFAULT_THEME, ...product.theme }
+  const accent = theme.primaryColor ?? TEMPLATE_COLORS[code]
+  const show = { description: theme.showDescription, features: theme.showFeatures, faq: theme.showFaq }
 
   useEffect(() => {
     document.title = `${text.name} · Vitrina`
@@ -24,7 +30,9 @@ export default function ProductView({ product, preview = false }) {
           {t('preview')}
         </p>
       )}
-      <Template product={product} text={text} preview={preview} />
+      <div style={{ '--accent': accent, '--on-accent': textOn(accent) }}>
+        <Template product={product} text={text} preview={preview} show={show} />
+      </div>
     </>
   )
 }

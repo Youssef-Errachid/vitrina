@@ -1,0 +1,105 @@
+import { useState } from 'react'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { Link } from 'react-router'
+import { api } from '../../lib/api'
+import { displayName } from '../../lib/langs'
+import { Card, ErrorMessage, inputClass, Loading, PageHeader } from '../ui'
+
+const PERIODS = [
+  { days: 7, label: 'Last 7 days' },
+  { days: 30, label: 'Last 30 days' },
+  { days: 90, label: 'Last 90 days' },
+]
+
+// YYYY-MM-DD in the browser's local time.
+function isoDay(date) {
+  return date.toLocaleDateString('en-CA')
+}
+
+function percent(rate) {
+  return rate == null ? '—' : `${(rate * 100).toFixed(1)}%`
+}
+
+export default function StatsPage() {
+  const [days, setDays] = useState(30)
+  const to = new Date()
+  const from = new Date(to)
+  from.setDate(to.getDate() - (days - 1))
+  const range = { from: isoDay(from), to: isoDay(to) }
+
+  const stats = useQuery({
+    queryKey: ['stats', range.from, range.to],
+    queryFn: () => api(`/admin/stats?from=${range.from}&to=${range.to}`),
+    placeholderData: keepPreviousData,
+  })
+
+  return (
+    <>
+      <PageHeader title="Statistics">
+        <select aria-label="Period" className={inputClass} value={days} onChange={(e) => setDays(Number(e.target.value))}>
+          {PERIODS.map((p) => (
+            <option key={p.days} value={p.days}>{p.label}</option>
+          ))}
+        </select>
+      </PageHeader>
+
+      <ErrorMessage error={stats.error} />
+      {stats.isPending ? (
+        <Loading />
+      ) : stats.data && (
+        <div className="space-y-6">
+          <div className="grid grid-cols-3 gap-3">
+            <Total label="Visits" value={stats.data.visits} />
+            <Total label="Orders" value={stats.data.orders} />
+            <Total label="Conversion" value={percent(stats.data.conversionRate)} />
+          </div>
+
+          <Card className="overflow-x-auto p-0">
+            <table className="w-full min-w-[32rem] text-left text-sm">
+              <thead className="border-b border-slate-200 text-xs uppercase text-slate-500">
+                <tr>
+                  <th className="px-4 py-3 font-medium">Product</th>
+                  <th className="px-4 py-3 text-right font-medium">Visits</th>
+                  <th className="px-4 py-3 text-right font-medium">Orders</th>
+                  <th className="px-4 py-3 text-right font-medium">Units</th>
+                  <th className="px-4 py-3 text-right font-medium">Conversion</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {stats.data.products.length === 0 && (
+                  <tr><td colSpan={5} className="px-4 py-6 text-center text-slate-500">No published products yet.</td></tr>
+                )}
+                {stats.data.products.map((p) => (
+                  <tr key={p.productId}>
+                    <td className="px-4 py-3">
+                      <Link to={`/admin/products/${p.productId}`} className="font-medium text-slate-900 hover:underline">
+                        {displayName(p.names)}
+                      </Link>
+                      {p.status !== 'PUBLISHED' && <span className="ml-2 text-xs text-slate-500">(draft)</span>}
+                    </td>
+                    <td className="px-4 py-3 text-right tabular-nums">{p.visits}</td>
+                    <td className="px-4 py-3 text-right tabular-nums">{p.orders}</td>
+                    <td className="px-4 py-3 text-right tabular-nums">{p.units}</td>
+                    <td className="px-4 py-3 text-right tabular-nums">{percent(p.conversionRate)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Card>
+          <p className="text-xs text-slate-500">
+            {stats.data.from} → {stats.data.to}. A visit is one browser session on a product page; orders count every order placed, whatever its status.
+          </p>
+        </div>
+      )}
+    </>
+  )
+}
+
+function Total({ label, value }) {
+  return (
+    <Card>
+      <p className="text-xs font-medium uppercase text-slate-500">{label}</p>
+      <p className="mt-1 text-2xl font-semibold tabular-nums text-slate-900">{value}</p>
+    </Card>
+  )
+}

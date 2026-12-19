@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router'
 import { api } from '../../lib/api'
 import { slugify } from '../../lib/format'
 import { byLang, displayName, LANGS } from '../../lib/langs'
+import { DEFAULT_THEME, TEMPLATE_COLORS } from '../../store/templates/themes'
 import { Button, Card, ErrorMessage, Field, inputClass, LangTabs, Notice } from '../ui'
 
 function toForm(product, categories, templates) {
@@ -18,6 +19,7 @@ function toForm(product, categories, templates) {
       translations: byLang(() => ({ name: '', description: '' })),
       features: [],
       faqs: [],
+      theme: DEFAULT_THEME,
     }
   }
   return {
@@ -35,6 +37,7 @@ function toForm(product, categories, templates) {
     faqs: product.faqs.map((f) =>
       byLang((l) => ({ question: f.texts[l]?.question ?? '', answer: f.texts[l]?.answer ?? '' })),
     ),
+    theme: { ...DEFAULT_THEME, ...product.theme },
   }
 }
 
@@ -52,6 +55,7 @@ function toRequest(form, status) {
     })),
     features: form.features,
     faqs: form.faqs,
+    theme: form.theme,
   }
 }
 
@@ -79,6 +83,7 @@ export default function ProductEditor({ product, categories, templates }) {
   const [formError, setFormError] = useState(null)
   const [saved, setSaved] = useState(Boolean(location.state?.created))
   const dir = LANGS.find((l) => l.code === lang).dir
+  const templateCode = templates.find((t) => String(t.id) === form.templateId)?.code
 
   const save = useMutation({
     mutationFn: (body) =>
@@ -122,6 +127,10 @@ export default function ProductEditor({ product, categories, templates }) {
       const slug = !slugTouched && field === 'name' && lang === 'en' ? slugify(value) : f.slug
       return { ...f, translations, slug }
     })
+  }
+
+  function setTheme(changes) {
+    update({ theme: { ...form.theme, ...changes } })
   }
 
   function setFeature(index, value) {
@@ -203,6 +212,7 @@ export default function ProductEditor({ product, categories, templates }) {
             </select>
           </Field>
         </div>
+        <ThemeControls theme={form.theme} templateCode={templateCode} onChange={setTheme} />
       </Card>
 
       <Card className="space-y-4">
@@ -293,5 +303,52 @@ export default function ProductEditor({ product, categories, templates }) {
         )}
       </div>
     </form>
+  )
+}
+
+// Template colour and visible sections (stored in theme_config).
+function ThemeControls({ theme, templateCode, onChange }) {
+  const templateColor = TEMPLATE_COLORS[templateCode] ?? TEMPLATE_COLORS.classic
+  const custom = theme.primaryColor !== null
+  const toggles = [
+    ['showDescription', 'Description'],
+    ['showFeatures', 'Features'],
+    ['showFaq', 'FAQ'],
+  ]
+  return (
+    <div className="grid gap-4 border-t border-slate-200 pt-4 sm:grid-cols-2">
+      <div>
+        <span className="mb-1 block text-sm font-medium text-slate-700">Main colour</span>
+        <div className="flex items-center gap-3">
+          <input
+            type="color"
+            aria-label="Main colour"
+            className="h-10 w-14 cursor-pointer rounded border border-slate-300 disabled:cursor-not-allowed disabled:opacity-50"
+            value={theme.primaryColor ?? templateColor}
+            disabled={!custom}
+            onChange={(e) => onChange({ primaryColor: e.target.value })}
+          />
+          <label className="flex items-center gap-2 text-sm text-slate-700">
+            <input
+              type="checkbox"
+              checked={custom}
+              onChange={(e) => onChange({ primaryColor: e.target.checked ? templateColor : null })}
+            />
+            Custom colour {!custom && <span className="text-slate-400">(template default)</span>}
+          </label>
+        </div>
+      </div>
+      <div>
+        <span className="mb-1 block text-sm font-medium text-slate-700">Sections shown on the page</span>
+        <div className="flex flex-wrap gap-x-4 gap-y-1">
+          {toggles.map(([key, label]) => (
+            <label key={key} className="flex items-center gap-2 text-sm text-slate-700">
+              <input type="checkbox" checked={theme[key]} onChange={(e) => onChange({ [key]: e.target.checked })} />
+              {label}
+            </label>
+          ))}
+        </div>
+      </div>
+    </div>
   )
 }
