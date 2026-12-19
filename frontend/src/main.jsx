@@ -12,6 +12,7 @@ import OrdersPage from './admin/orders/OrdersPage.jsx'
 import StatsPage from './admin/stats/StatsPage.jsx'
 import ProductFormPage from './admin/products/ProductFormPage.jsx'
 import PreviewPage from './admin/products/PreviewPage.jsx'
+import TemplateDemoPage from './admin/products/TemplateDemoPage.jsx'
 import ProductsPage from './admin/products/ProductsPage.jsx'
 import ProductPage from './store/ProductPage.jsx'
 import StoreLayout from './store/StoreLayout.jsx'
@@ -42,7 +43,10 @@ const router = createBrowserRouter([
     children: [
       {
         element: <StoreLayout />,
-        children: [{ path: 'products/:id/preview', element: <PreviewPage /> }],
+        children: [
+          { path: 'products/:id/preview', element: <PreviewPage /> },
+          { path: 'templates/:code/demo', element: <TemplateDemoPage /> },
+        ],
       },
       {
         element: <AdminLayout />,
@@ -68,3 +72,4 @@ createRoot(document.getElementById('root')).render(
     </QueryClientProvider>
   </StrictMode>,
 )
+

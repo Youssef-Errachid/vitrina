@@ -27,6 +27,13 @@ public class MediaController {
         return service.upload(productId, file);
     }
 
+    // Replace the file of one item, keeping its place in the gallery (POST: multipart on every server).
+    @PostMapping(value = "/api/admin/products/{productId}/media/{mediaId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public MediaResponse replace(@PathVariable Long productId, @PathVariable Long mediaId,
+                                 @RequestParam("file") MultipartFile file) {
+        return service.replace(productId, mediaId, file);
+    }
+
     @PutMapping("/api/admin/products/{productId}/media/order")
     public List<MediaResponse> reorder(@PathVariable Long productId, @Valid @RequestBody MediaOrderRequest request) {
         return service.reorder(productId, request.ids());
@@ -38,3 +45,4 @@ public class MediaController {
         service.delete(productId, mediaId);
     }
 }
+

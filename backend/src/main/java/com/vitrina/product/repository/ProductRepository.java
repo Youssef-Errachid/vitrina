@@ -15,6 +15,9 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     List<Product> findAllByOrderByIdDesc();
     Optional<Product> findBySlugAndStatus(String slug, ProductStatus status);
 
+    // Default "related products": latest published products of the same category.
+    List<Product> findTop4ByCategoryIdAndStatusAndIdNotOrderByIdDesc(Long categoryId, ProductStatus status, Long id);
+
     // Store listing: optional category filter and search on the name in any language.
     @Query("""
             select distinct p from Product p join p.translations t
@@ -27,3 +30,4 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
                          @Param("categoryId") Long categoryId,
                          @Param("search") String search);
 }
+

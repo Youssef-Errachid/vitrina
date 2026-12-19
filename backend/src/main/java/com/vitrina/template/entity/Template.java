@@ -2,7 +2,7 @@ package com.vitrina.template.entity;
 
 import jakarta.persistence.*;
 
-// Rows are seeded by Flyway (V2__seed_templates.sql); the app only reads them.
+// Rows are seeded by Flyway (V2__seed_templates.sql, replaced by V3__template_system.sql); the app only reads them.
 @Entity
 @Table(name = "template")
 public class Template {
@@ -18,6 +18,9 @@ public class Template {
     private String name;
 
     @Column(length = 500)
+    private String description;
+
+    @Column(length = 500)
     private String previewUrl;
 
     protected Template() {
@@ -26,5 +29,7 @@ public class Template {
     public Long getId() { return id; }
     public String getCode() { return code; }
     public String getName() { return name; }
+    public String getDescription() { return description; }
     public String getPreviewUrl() { return previewUrl; }
 }
+

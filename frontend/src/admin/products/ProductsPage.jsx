@@ -8,7 +8,9 @@ import { Card, ErrorMessage, Loading, PageHeader } from '../ui'
 export default function ProductsPage() {
   const products = useQuery({ queryKey: ['products'], queryFn: () => api('/admin/products') })
   const categories = useQuery({ queryKey: ['categories'], queryFn: () => api('/public/categories') })
+  const templates = useQuery({ queryKey: ['templates'], queryFn: () => api('/admin/templates') })
   const categoryName = (id) => displayName(categories.data?.find((c) => c.id === id)?.names)
+  const templateName = (code) => templates.data?.find((t) => t.code === code)?.name ?? code
 
   return (
     <>
@@ -43,13 +45,20 @@ export default function ProductsPage() {
                       {p.oldPrice && <span className="ml-2 text-slate-400 line-through">{formatMAD(p.oldPrice)}</span>}
                     </p>
                     <p className="text-xs text-slate-500">{categoryName(p.categoryId)} · /p/{p.slug}</p>
-                    <span
-                      className={`mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${
-                        p.status === 'PUBLISHED' ? 'bg-green-100 text-green-800' : 'bg-slate-200 text-slate-700'
-                      }`}
-                    >
-                      {p.status === 'PUBLISHED' ? 'Published' : 'Draft'}
-                    </span>
+                    <div className="mt-1 flex flex-wrap gap-1.5">
+                      <span
+                        className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${
+                          p.status === 'PUBLISHED' ? 'bg-green-100 text-green-800' : 'bg-slate-200 text-slate-700'
+                        }`}
+                      >
+                        {p.status === 'PUBLISHED' ? 'Published' : 'Draft'}
+                      </span>
+                      {p.templateCode && (
+                        <span className="inline-block rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-800">
+                          {templateName(p.templateCode)}
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </Card>
               </Link>
@@ -60,3 +69,4 @@ export default function ProductsPage() {
     </>
   )
 }
+

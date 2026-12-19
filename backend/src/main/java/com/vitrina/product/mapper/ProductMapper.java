@@ -21,7 +21,19 @@ public interface ProductMapper {
     @Mapping(target = "templateId", source = "template.id")
     @Mapping(target = "templateCode", source = "template.code")
     @Mapping(target = "theme", source = "themeConfig", qualifiedByName = "readTheme")
+    @Mapping(target = "relatedIds", source = "relatedLinks", qualifiedByName = "relatedIds")
+    @Mapping(target = "related", ignore = true) // resolved by ProductService (needs the repository)
+    @Mapping(target = "withRelated", ignore = true) // helper method on the record, not a property
     ProductResponse toResponse(Product product);
+
+    @Named("relatedIds")
+    default List<Long> relatedIds(List<RelatedLink> links) {
+        return links.stream().map(RelatedLink::getRelatedId).toList();
+    }
+
+    List<ReviewResponse> toReviews(List<ProductReview> reviews);
+
+    ReviewResponse toReview(ProductReview review);
 
     @Named("readTheme")
     default ThemeConfig readTheme(String json) {
@@ -31,6 +43,7 @@ public interface ProductMapper {
     @Mapping(target = "categoryId", source = "category.id")
     @Mapping(target = "names", source = "translations")
     @Mapping(target = "imageUrl", source = "media", qualifiedByName = "firstImageUrl")
+    @Mapping(target = "templateCode", source = "template.code")
     ProductSummaryResponse toSummary(Product product);
 
     List<MediaResponse> toMediaResponses(List<Media> media);
@@ -67,3 +80,4 @@ public interface ProductMapper {
         return names;
     }
 }
+

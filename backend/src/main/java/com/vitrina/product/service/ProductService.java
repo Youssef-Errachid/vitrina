@@ -18,10 +18,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 public class ProductService {
@@ -68,7 +67,7 @@ public class ProductService {
     public ProductResponse findPublishedBySlug(String slug) {
         return cache.get("product:" + slug, ProductResponse.class, () ->
                 products.findBySlugAndStatus(slug, ProductStatus.PUBLISHED)
-                        .map(mapper::toResponse)
+                        .map(this::toResponse)
                         .orElseThrow(this::notFound));
     }
 
@@ -81,7 +80,7 @@ public class ProductService {
 
     @Transactional(readOnly = true)
     public ProductResponse findById(Long id) {
-        return mapper.toResponse(getOrThrow(id));
+        return toResponse(getOrThrow(id));
     }
 
     @Transactional
@@ -94,13 +93,17 @@ public class ProductService {
         if (products.existsBySlug(request.slug())) {
             throw conflict("Slug already used");
         }
+        List<ProductReview.Data> reviews = cleanReviews(request.reviews());
+        List<Long> relatedIds = checkRelated(request.relatedIds(), null);
         Product product = new Product(category, template, request.slug(), request.price(),
                 request.oldPrice(), request.status(), translations);
         product.replaceFeatures(features);
         product.replaceFaqs(faqs);
+        product.replaceReviews(reviews == null ? List.of() : reviews);
+        product.replaceRelated(relatedIds == null ? List.of() : relatedIds);
         product.changeTheme(ThemeJson.write(request.theme()));
         cache.evictAfterCommit();
-        return mapper.toResponse(products.save(product));
+        return toResponse(products.save(product));
     }
 
     @Transactional
@@ -114,14 +117,32 @@ public class ProductService {
         if (products.existsBySlugAndIdNot(request.slug(), id)) {
             throw conflict("Slug already used");
         }
+        List<ProductReview.Data> reviews = cleanReviews(request.reviews());
+        List<Long> relatedIds = checkRelated(request.relatedIds(), id);
         product.update(category, template, request.slug(), request.price(),
                 request.oldPrice(), request.status(), translations);
         product.replaceFeatures(features);
         product.replaceFaqs(faqs);
+        if (reviews != null) { // null = keep the current reviews
+            product.replaceReviews(reviews);
+        }
+        if (relatedIds != null) {
+            product.replaceRelated(relatedIds);
+        }
         product.changeTheme(ThemeJson.write(request.theme()));
-        products.flush(); // assigns ids to new features/FAQs before mapping
+        products.flush(); // assigns ids to new features/FAQs/reviews before mapping
         cache.evictAfterCommit();
-        return mapper.toResponse(product);
+        return toResponse(product);
+    }
+
+    // Template switch (drafts and published products): nothing but template_id changes.
+    @Transactional
+    public ProductResponse changeTemplate(Long id, Long templateId) {
+        Product product = getOrThrow(id);
+        product.changeTemplate(findTemplate(templateId));
+        products.flush();
+        cache.evictAfterCommit();
+        return toResponse(product);
     }
 
     // A product that has orders can't be hard-deleted (order_item keeps a FK to it).
@@ -141,6 +162,54 @@ public class ProductService {
     }
 
     // ---------- helpers ----------
+
+    private ProductResponse toResponse(Product product) {
+        return mapper.toResponse(product).withRelated(resolveRelated(product));
+    }
+
+    // Chosen related products that are published, in the chosen order; without a choice,
+    // the latest published products of the same category. Drafts never appear on a page.
+    private List<ProductSummaryResponse> resolveRelated(Product product) {
+        List<Long> ids = product.getRelatedLinks().stream().map(RelatedLink::getRelatedId).toList();
+        if (ids.isEmpty()) {
+            if (product.getId() == null) {
+                return List.of();
+            }
+            return products.findTop4ByCategoryIdAndStatusAndIdNotOrderByIdDesc(
+                            product.getCategory().getId(), ProductStatus.PUBLISHED, product.getId())
+                    .stream().map(mapper::toSummary).toList();
+        }
+        Map<Long, Product> found = products.findAllById(ids).stream()
+                .filter(p -> p.getStatus() == ProductStatus.PUBLISHED)
+                .collect(Collectors.toMap(Product::getId, Function.identity()));
+        return ids.stream().map(found::get).filter(Objects::nonNull).map(mapper::toSummary).toList();
+    }
+
+    // null stays null (= keep current). Ids must exist, be distinct and not point to the product itself.
+    private List<Long> checkRelated(List<Long> relatedIds, Long selfId) {
+        if (relatedIds == null) {
+            return null;
+        }
+        if (new HashSet<>(relatedIds).size() != relatedIds.size()) {
+            throw badRequest("relatedIds must not contain duplicates");
+        }
+        if (selfId != null && relatedIds.contains(selfId)) {
+            throw badRequest("A product cannot be related to itself");
+        }
+        if (products.findAllById(relatedIds).size() != relatedIds.size()) {
+            throw badRequest("Related product not found");
+        }
+        return relatedIds;
+    }
+
+    private List<ProductReview.Data> cleanReviews(List<ReviewRequest> reviews) {
+        if (reviews == null) {
+            return null;
+        }
+        return reviews.stream()
+                .map(r -> new ProductReview.Data(r.author().trim(), trimToNull(r.city()), r.rating(), r.body().trim()))
+                .toList();
+    }
 
     private Product getOrThrow(Long id) {
         return products.findById(id).orElseThrow(this::notFound);
@@ -198,7 +267,12 @@ public class ProductService {
         return new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found");
     }
 
+    private ResponseStatusException badRequest(String message) {
+        return new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
+    }
+
     private ResponseStatusException conflict(String message) {
         return new ResponseStatusException(HttpStatus.CONFLICT, message);
     }
 }
+

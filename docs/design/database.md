@@ -1,6 +1,6 @@
 # Database schema
 
-```mermaid
+\`\`\`mermaid
 erDiagram
     category ||--o{ category_translation : has
     category ||--o{ product : contains
@@ -14,6 +14,8 @@ erDiagram
     customer_order ||--|{ order_item : contains
     product ||--o{ order_item : "ordered in"
     product ||--o{ page_visit : receives
+    product ||--o{ product_review : has
+    product ||--o{ product_related : shows
 
     admin { bigint id PK
             string email UK
@@ -26,7 +28,18 @@ erDiagram
     template { bigint id PK
                string code UK
                string name
+               string description
                string preview_url }
+    product_review { bigint id PK
+                     bigint product_id FK
+                     int position
+                     string author
+                     string city
+                     int rating
+                     string body }
+    product_related { bigint product_id PK, FK
+                      bigint related_id PK, FK
+                      int position }
     product { bigint id PK
               bigint category_id FK
               bigint template_id FK
@@ -72,9 +85,14 @@ erDiagram
     page_visit { bigint product_id PK, FK
         date visit_date PK
         int visit_count }
-```
+\`\`\`
 
 ## Rules
 - Money is `DECIMAL(10,2)` in MAD (`BigDecimal` in Java).
 - `order_item.unit_price` is copied at order time, so later price changes don't alter old orders.
 - A product that has orders can't be hard-deleted; set it back to draft.
+- Templates (V3): each `template.code` matches a React template in `frontend/src/store/templates/`. Product data
+  (texts, prices, media, features, FAQ, reviews, related products) never depends on the template, so switching
+  template only changes `product.template_id`. `theme_config` holds template configuration only: colour, visible
+  sections and per-template options (`options.<code>`).
+- A product has at most 5 images (image 1 = main image); videos are not counted.

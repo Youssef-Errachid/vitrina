@@ -40,6 +40,11 @@ public class Media {
         this.position = position;
     }
 
+    public void replaceFile(MediaKind type, String url) {
+        this.type = type;
+        this.url = url;
+    }
+
     public void moveTo(int position) {
         this.position = position;
     }
@@ -49,3 +54,4 @@ public class Media {
     public String getUrl() { return url; }
     public int getPosition() { return position; }
 }
+

@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 
 // Every map is keyed by language and must contain exactly ar, fr and en (checked in ProductService).
+// reviews and relatedIds are optional: null keeps what the product already has (older clients don't send them).
 public record ProductRequest(
         @NotNull Long categoryId,
         @NotNull Long templateId,
@@ -21,5 +22,7 @@ public record ProductRequest(
         @NotNull Map<@NotBlank @Size(max = 2) String, @NotNull @Valid ProductText> translations,
         @NotNull List<@NotNull Map<@NotBlank @Size(max = 2) String, @NotBlank @Size(max = 500) String>> features,
         @NotNull List<@NotNull Map<@NotBlank @Size(max = 2) String, @NotNull @Valid FaqText>> faqs,
-        @Valid ThemeConfig theme) { // optional: null = template defaults
+        @Valid ThemeConfig theme, // optional: null = template defaults
+        @Size(max = 20) List<@NotNull @Valid ReviewRequest> reviews,
+        @Size(max = 8) List<@NotNull Long> relatedIds) {
 }
