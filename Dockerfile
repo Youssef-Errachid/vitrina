@@ -1,0 +1,32 @@
+# Vitrina: one image with Spring Boot serving the React build (and the Open Graph tags).
+# Build from the repository root:  docker compose -f compose.prod.yaml build
+
+# 1. React -> static files
+FROM node:24-alpine AS frontend
+WORKDIR /build/frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend/ ./
+# frontend/.env (VITE_STORE_WHATSAPP) is read here
+RUN npx vite build --outDir /build/static --emptyOutDir
+
+# 2. Spring Boot jar, with the React files in static/
+FROM eclipse-temurin:25-jdk AS backend
+WORKDIR /build/backend
+COPY backend/mvnw backend/pom.xml ./
+COPY backend/.mvn .mvn
+RUN chmod +x mvnw && ./mvnw -q -B dependency:go-offline
+COPY backend/src src
+COPY --from=frontend /build/static src/main/resources/static
+# Tests run before deploying (./mvnw test), not in the image build.
+RUN ./mvnw -q -B package -DskipTests && cp target/*.jar /build/app.jar
+
+# 3. Small runtime image
+FROM eclipse-temurin:25-jre
+ENV TZ=Africa/Casablanca
+RUN groupadd --system vitrina && useradd --system --gid vitrina vitrina
+WORKDIR /app
+COPY --from=backend /build/app.jar app.jar
+USER vitrina
+EXPOSE 8080
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "/app/app.jar"]

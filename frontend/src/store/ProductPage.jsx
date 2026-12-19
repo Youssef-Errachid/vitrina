@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 import { api } from '../lib/api'
@@ -10,6 +11,20 @@ export default function ProductPage() {
   const { slug } = useParams()
   const { t } = useLang()
   const product = useQuery({ queryKey: ['store-product', slug], queryFn: () => api(`/public/products/${slug}`) })
+
+  // One visit per product per browser session (statistics: visits and conversion rate).
+  const productId = product.data?.id
+  useEffect(() => {
+    if (!productId) return
+    const key = `vitrina.visited.${productId}`
+    try {
+      if (sessionStorage.getItem(key)) return
+      sessionStorage.setItem(key, '1')
+    } catch {
+      // storage unavailable: count the visit anyway
+    }
+    api(`/public/products/${productId}/visits`, { method: 'POST' }).catch(() => {})
+  }, [productId])
 
   if (product.data) return <ProductView product={product.data} />
 

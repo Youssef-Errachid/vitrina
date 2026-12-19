@@ -1,1 +1,70 @@
 # Vitrina
+
+Single-store web app: a landing page per product (`/p/{slug}`), a store with search and categories,
+cash-on-delivery orders confirmed on WhatsApp, and an admin dashboard. Arabic (RTL), French and English.
+
+| Part | Stack |
+| --- | --- |
+| Backend | Java 25, Spring Boot 4, Spring Security (JWT), JPA/Hibernate, Flyway, MapStruct |
+| Frontend | React 19, Vite, Tailwind CSS 4, React Router, TanStack Query |
+| Data | MySQL 8.4, Redis 8 (product cache, order rate limit), Cloudinary (images and videos) |
+
+## Development
+
+```bash
+cd backend
+docker compose up -d                       # MySQL on 3307, Redis on 6380
+./mvnw spring-boot:run                     # API on http://localhost:8080
+
+cd ../frontend
+npm install
+npm run dev                                # http://localhost:5173 (store) and /admin
+```
+
+`backend/.env` (never committed):
+
+```
+JWT_SECRET=<openssl rand -hex 32>
+ADMIN_EMAIL=admin@example.com
+ADMIN_PASSWORD=<a strong password>
+CLOUDINARY_CLOUD_NAME=...
+CLOUDINARY_API_KEY=...
+CLOUDINARY_API_SECRET=...
+```
+
+`frontend/.env`: `VITE_STORE_WHATSAPP=0612345678` (the store's WhatsApp number, shown to customers).
+
+Tests (H2, no Docker needed): `cd backend && ./mvnw test`
+
+## Deployment (Docker)
+
+One image: Spring Boot serves the React build, the API and the Open Graph tags.
+Caddy in front provides HTTPS with an automatic Let's Encrypt certificate.
+
+On a server with Docker, a domain pointing to it, and ports 80/443 open:
+
+```bash
+git clone <repo> vitrina && cd vitrina
+cp .env.prod.example .env.prod      # fill in DOMAIN, passwords, JWT_SECRET, ADMIN_*, CLOUDINARY_*
+docker compose -f compose.prod.yaml --env-file .env.prod up -d --build
+docker compose -f compose.prod.yaml logs -f app   # wait for "Started VitrinaApplication"
+```
+
+Then open `https://<DOMAIN>/admin`. Updating after a `git pull`: run the same `up -d --build` command.
+
+Backup the database:
+
+```bash
+docker compose -f compose.prod.yaml --env-file .env.prod exec mysql \
+  sh -c 'mysqldump -u root -p"$MYSQL_ROOT_PASSWORD" vitrina' > backup-$(date +%F).sql
+```
+
+Notes:
+- The app container has no public port; only Caddy reaches it. This keeps the client IP used by the order rate limit trustworthy.
+- Containers use the `Africa/Casablanca` timezone (statistics days, order times).
+- Data lives in Docker volumes (`mysql_data`, `caddy_data`). Images and videos are in Cloudinary.
+
+## Documentation
+
+- `docs/cahier-des-charges.md`: requirements
+- `docs/design/`: database schema, UML diagrams, wireframes

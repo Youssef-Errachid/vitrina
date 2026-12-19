@@ -9,6 +9,7 @@ import LoginPage from './admin/LoginPage.jsx'
 import RequireAuth from './admin/RequireAuth.jsx'
 import CategoriesPage from './admin/categories/CategoriesPage.jsx'
 import OrdersPage from './admin/orders/OrdersPage.jsx'
+import StatsPage from './admin/stats/StatsPage.jsx'
 import ProductFormPage from './admin/products/ProductFormPage.jsx'
 import PreviewPage from './admin/products/PreviewPage.jsx'
 import ProductsPage from './admin/products/ProductsPage.jsx'
@@ -52,6 +53,7 @@ const router = createBrowserRouter([
           { path: 'products/new', element: <ProductFormPage /> },
           { path: 'products/:id', element: <ProductFormPage /> },
           { path: 'categories', element: <CategoriesPage /> },
+          { path: 'stats', element: <StatsPage /> },
         ],
       },
     ],

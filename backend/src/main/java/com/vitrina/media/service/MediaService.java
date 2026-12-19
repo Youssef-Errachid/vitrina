@@ -1,5 +1,6 @@
 package com.vitrina.media.service;
 
+import com.vitrina.cache.ProductCache;
 import com.vitrina.media.dto.MediaResponse;
 import com.vitrina.media.entity.Media;
 import com.vitrina.media.entity.MediaKind;
@@ -33,11 +34,13 @@ public class MediaService {
     private final ProductRepository products;
     private final MediaStorage storage;
     private final MediaMapper mapper;
+    private final ProductCache cache;
 
-    public MediaService(ProductRepository products, MediaStorage storage, MediaMapper mapper) {
+    public MediaService(ProductRepository products, MediaStorage storage, MediaMapper mapper, ProductCache cache) {
         this.products = products;
         this.storage = storage;
         this.mapper = mapper;
+        this.cache = cache;
     }
 
     @Transactional
@@ -49,6 +52,7 @@ public class MediaService {
         try {
             Media media = product.addMedia(kind, url);
             products.flush(); // assigns the id
+            cache.evictAfterCommit();
             return mapper.toResponse(media);
         } catch (RuntimeException e) {
             deleteQuietly(url, kind); // don't leave an orphan file in Cloudinary
@@ -68,6 +72,7 @@ public class MediaService {
         for (int i = 0; i < ids.size(); i++) {
             byId.get(ids.get(i)).moveTo(i);
         }
+        cache.evictAfterCommit();
         return media.stream()
                 .sorted(Comparator.comparingInt(Media::getPosition))
                 .map(mapper::toResponse)
@@ -86,6 +91,7 @@ public class MediaService {
         for (int i = 0; i < product.getMedia().size(); i++) {
             product.getMedia().get(i).moveTo(i);
         }
+        cache.evictAfterCommit();
     }
 
     // Used after a product is deleted; a failure here must not undo the delete.

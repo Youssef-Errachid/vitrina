@@ -20,5 +20,6 @@ public record ProductRequest(
         @NotNull ProductStatus status,
         @NotNull Map<@NotBlank @Size(max = 2) String, @NotNull @Valid ProductText> translations,
         @NotNull List<@NotNull Map<@NotBlank @Size(max = 2) String, @NotBlank @Size(max = 500) String>> features,
-        @NotNull List<@NotNull Map<@NotBlank @Size(max = 2) String, @NotNull @Valid FaqText>> faqs) {
+        @NotNull List<@NotNull Map<@NotBlank @Size(max = 2) String, @NotNull @Valid FaqText>> faqs,
+        @Valid ThemeConfig theme) { // optional: null = template defaults
 }
