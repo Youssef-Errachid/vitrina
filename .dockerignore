@@ -1,0 +1,9 @@
+# Keep secrets, builds and dependencies out of the image build
+.git
+.idea
+**/node_modules
+**/target
+frontend/dist
+backend/.env
+backend/src/main/resources/static
+.env.prod
