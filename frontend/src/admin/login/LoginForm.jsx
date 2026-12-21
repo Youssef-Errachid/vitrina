@@ -9,12 +9,14 @@ export default function LoginForm({
   pending,
   onSubmit,
   onClearError,
+  success = false,
 }) {
   const [showPassword, setShowPassword] = useState(false)
   const [notice, setNotice] = useState(null)
 
   function handleSubmit(e) {
     e.preventDefault()
+    if (pending || success) return
     onClearError()
 
     const trimmedEmail = email.trim()
@@ -35,10 +37,10 @@ export default function LoginForm({
   }
 
   return (
-    <section className="lg:col-span-6 bg-login-surface p-login-gutter-xl md:p-login-section flex flex-col justify-between gap-login-gutter-xl">
+    <section data-anim="form" className="lg:col-span-6 bg-login-surface p-login-gutter-xl md:p-login-section flex flex-col justify-between gap-login-gutter-xl">
       <div className="flex flex-col gap-login-gutter-lg">
         {/* Brand Header */}
-        <header className="flex items-center justify-between gap-login-gutter-md">
+        <header data-anim="form-header" className="flex items-center justify-between gap-login-gutter-md">
           <div className="flex items-center gap-login-gutter-sm">
             <span
               className="inline-flex items-center justify-center w-9 h-9 rounded-login-full bg-login-espresso text-login-ivory-cream font-login-display text-login-title-lg shadow-sm"
@@ -56,18 +58,18 @@ export default function LoginForm({
         </header>
 
         {/* Page Heading */}
-        <div className="flex flex-col gap-login-gutter-xs pt-login-gutter-sm">
-          <h1 className="font-login-headline text-login-headline-lg text-login-on-surface">Sign in</h1>
-          <p className="font-login-body text-login-body-md text-login-on-surface-variant">
+        <div data-anim="form-heading" className="flex flex-col gap-login-gutter-xs pt-login-gutter-sm">
+          <h1 data-anim="form-heading-title" className="font-login-headline text-login-headline-lg text-login-on-surface">Sign in</h1>
+          <p data-anim="form-heading-subtitle" className="font-login-body text-login-body-md text-login-on-surface-variant">
             Enter your administrator credentials to manage your storefront.
           </p>
-          <div className="w-12 h-0.5 rounded-login-full bg-login-accent mt-login-gutter-xs" aria-hidden="true"></div>
+          <div data-anim="form-heading-bar" className="w-12 h-0.5 rounded-login-full bg-login-accent mt-login-gutter-xs" aria-hidden="true"></div>
         </div>
 
         {/* Form */}
         <form className="flex flex-col gap-login-gutter-lg pt-login-gutter-xs" noValidate onSubmit={handleSubmit}>
           {/* Email Field */}
-          <label className="flex flex-col gap-login-gutter-xs w-full">
+          <label data-anim="field-email" className="flex flex-col gap-login-gutter-xs w-full">
             <span className="font-login-label text-login-label-lg text-login-on-surface">Email</span>
             <div className="relative flex items-center">
               <span
@@ -85,6 +87,7 @@ export default function LoginForm({
                 placeholder="admin@vitrinastore.com"
                 required
                 value={email}
+                disabled={pending || success}
                 onChange={(e) => onEmailChange(e.target.value)}
                 className="w-full rounded-login-md bg-login-surface-container border border-login-outline-variant pl-login-section pr-login-gutter-md py-login-gutter-md font-login-body text-login-body-md text-login-on-surface placeholder:text-login-warm-chestnut focus:border-login-accent focus:ring-1 focus:ring-login-accent focus:outline-none transition-colors duration-login-state-change ease-login-state-change"
               />
@@ -93,19 +96,23 @@ export default function LoginForm({
 
           {/* Password Field */}
           <div className="flex flex-col gap-login-gutter-xs w-full">
-            <div className="flex items-center justify-between gap-login-gutter-sm">
+            <div
+              data-anim="field-password-label"
+              className="flex items-center justify-between gap-login-gutter-sm"
+            >
               <label htmlFor="password-input" className="font-login-label text-login-label-lg text-login-on-surface">
                 Password
               </label>
               <a
                 href="#forgot-password"
+                data-anim="forgot-password"
                 onClick={handleForgotPassword}
                 className="font-login-body text-login-body-md text-login-roasted-umber hover:text-login-espresso underline underline-offset-4 decoration-login-accent transition-colors duration-login-state-change ease-login-state-change"
               >
                 Forgot password?
               </a>
             </div>
-            <div className="relative flex items-center">
+            <div data-anim="field-password" className="relative flex items-center">
               <span
                 className="material-symbols-outlined absolute left-login-gutter-md text-login-warm-chestnut pointer-events-none text-login-title-lg"
                 aria-hidden="true"
@@ -120,6 +127,7 @@ export default function LoginForm({
                 placeholder="Enter your password"
                 required
                 value={password}
+                disabled={pending || success}
                 onChange={(e) => onPasswordChange(e.target.value)}
                 className="w-full rounded-login-md bg-login-surface-container border border-login-outline-variant pl-login-section pr-login-section py-login-gutter-md font-login-body text-login-body-md text-login-on-surface placeholder:text-login-warm-chestnut focus:border-login-accent focus:ring-1 focus:ring-login-accent focus:outline-none transition-colors duration-login-state-change ease-login-state-change"
               />
@@ -157,23 +165,72 @@ export default function LoginForm({
 
           {/* Primary Submit Button */}
           <div className="pt-login-gutter-sm">
-            <button
-              type="submit"
-              disabled={pending}
-              aria-busy={pending || undefined}
-              className="w-full inline-flex items-center justify-center gap-login-gutter-sm px-login-gutter-xl py-login-gutter-md rounded-login-full bg-login-primary text-login-on-primary font-login-label text-login-label-lg hover:bg-login-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-login-accent focus-visible:ring-offset-2 focus-visible:ring-offset-login-surface active:scale-[0.99] transition-colors duration-login-state-change ease-login-state-change shadow-md hover:shadow-lg cursor-pointer disabled:cursor-not-allowed disabled:opacity-70"
-            >
-              <span>{pending ? 'Signing in…' : 'Sign in'}</span>
-              <span className="material-symbols-outlined text-login-title-lg" aria-hidden="true">
-                arrow_forward
-              </span>
-            </button>
+            <div className="relative">
+              <span
+                data-anim="button-ring"
+                className="pointer-events-none absolute inset-0 z-10 rounded-login-full border-2 border-login-accent opacity-0"
+                aria-hidden="true"
+              ></span>
+              <button
+                type="submit"
+                data-anim="submit-button"
+                disabled={pending || success}
+                aria-busy={pending || success || undefined}
+                className={`w-full inline-flex items-center justify-center gap-login-gutter-sm px-login-gutter-xl py-login-gutter-md rounded-login-full bg-login-primary text-login-on-primary font-login-label text-login-label-lg hover:bg-login-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-login-accent focus-visible:ring-offset-2 focus-visible:ring-offset-login-surface active:scale-[0.99] transition-colors duration-login-state-change ease-login-state-change shadow-md hover:shadow-lg cursor-pointer disabled:cursor-not-allowed ${
+                  success ? 'disabled:opacity-100' : 'disabled:opacity-70'
+                }`}
+              >
+                <span data-anim="button-label" className="inline-grid place-items-center">
+                  {success ? (
+                    <>
+                      <span data-anim="button-label-pending" className="col-start-1 row-start-1">
+                        Signing in…
+                      </span>
+                      <span
+                        data-anim="button-label-welcome"
+                        className="col-start-1 row-start-1 opacity-0"
+                      >
+                        Welcome
+                      </span>
+                    </>
+                  ) : (
+                    <span className="col-start-1 row-start-1">{pending ? 'Signing in…' : 'Sign in'}</span>
+                  )}
+                </span>
+                {success ? (
+                  <span data-anim="button-icon" className="relative inline-grid place-items-center">
+                    <span
+                      data-anim="button-icon-arrow"
+                      className="material-symbols-outlined col-start-1 row-start-1 text-login-title-lg"
+                      aria-hidden="true"
+                    >
+                      arrow_forward
+                    </span>
+                    <span
+                      data-anim="button-icon-check"
+                      className="material-symbols-outlined col-start-1 row-start-1 text-login-title-lg opacity-0"
+                      aria-hidden="true"
+                    >
+                      check
+                    </span>
+                  </span>
+                ) : (
+                  <span
+                    data-anim="button-icon"
+                    className="material-symbols-outlined text-login-title-lg"
+                    aria-hidden="true"
+                  >
+                    arrow_forward
+                  </span>
+                )}
+              </button>
+            </div>
           </div>
         </form>
       </div>
 
       {/* Footer Note */}
-      <footer className="pt-login-gutter-md border-t border-login-outline-variant flex items-center justify-between gap-login-gutter-md">
+      <footer data-anim="form-footer" className="pt-login-gutter-md border-t border-login-outline-variant flex items-center justify-between gap-login-gutter-md">
         <div className="flex items-center gap-login-gutter-xs text-login-warm-chestnut">
           <span className="material-symbols-outlined text-login-body-lg" aria-hidden="true">
             verified_user
