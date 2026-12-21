@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router'
 import { api } from '../../lib/api'
-import { formatDate, formatMAD } from '../../lib/format'
-import { displayName } from '../../lib/langs'
-import { whatsappLink } from '../../lib/whatsapp'
-import { Card, ErrorMessage, inputClass, Loading, PageHeader } from '../ui'
-import { NEXT_STATUSES, ORDER_STATUSES, STATUS_STYLES } from './orderStatus'
+import { ErrorMessage } from '../ui'
+import OrderCard from './OrderCard'
+import { ORDER_STATUSES, STATUS_LABELS } from './orderStatus'
+
+const FILTER_CLASS =
+  'login-select rounded-login-full bg-login-surface border border-login-outline-variant px-login-gutter-md py-login-gutter-sm pr-login-gutter-xl font-login-label text-login-label-lg text-login-on-surface focus:border-login-accent focus:ring-1 focus:ring-login-accent focus:outline-none transition-colors duration-login-state-change ease-login-state-change cursor-pointer'
 
 export default function OrdersPage() {
   const [params, setParams] = useSearchParams()
@@ -22,101 +23,101 @@ export default function OrdersPage() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['orders'] }),
   })
 
-  return (
-    <>
-      <PageHeader title="Orders">
-        <select
-          aria-label="Filter by status"
-          className={inputClass}
-          value={status}
-          onChange={(e) => setParams(e.target.value ? { status: e.target.value } : {})}
-        >
-          <option value="">All statuses</option>
-          {ORDER_STATUSES.map((s) => (
-            <option key={s} value={s}>{s}</option>
-          ))}
-        </select>
-      </PageHeader>
+  const count = orders.data?.length
+  const emptyLabel = status ? STATUS_LABELS[status] ?? status : ''
 
-      <ErrorMessage error={orders.error ?? changeStatus.error} />
+  return (
+    <div className="flex flex-col gap-login-gutter-lg">
+      <section className="flex flex-col justify-between gap-login-gutter-md border-b border-login-outline-variant pb-login-gutter-md sm:flex-row sm:items-end">
+        <div className="flex flex-col gap-login-gutter-xs">
+          <h1 className="font-login-headline text-login-headline-lg text-login-on-surface">Orders</h1>
+          <p className="font-login-body text-login-body-md text-login-on-surface-variant">
+            Review incoming storefront orders, update fulfillment status, and reach customers directly.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-login-gutter-md">
+          {count !== undefined && (
+            <span className="font-login-mono text-login-mono-sm text-login-warm-chestnut tabular-nums">
+              {count} {count === 1 ? 'order' : 'orders'}
+            </span>
+          )}
+          <select
+            aria-label="Filter by status"
+            className={FILTER_CLASS}
+            value={status}
+            onChange={(e) => setParams(e.target.value ? { status: e.target.value } : {})}
+          >
+            <option value="">All statuses</option>
+            {ORDER_STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {STATUS_LABELS[s]}
+              </option>
+            ))}
+          </select>
+        </div>
+      </section>
+
+      <ErrorMessage
+        error={orders.error ?? changeStatus.error}
+        className="rounded-login-md border border-login-error/30 bg-login-error/10 px-login-gutter-md py-login-gutter-sm font-login-body text-login-body-md text-login-error"
+      />
+
       {orders.isPending ? (
-        <Loading />
+        <OrdersSkeleton />
       ) : orders.data?.length === 0 ? (
-        <p className="text-sm text-slate-500">No orders{status ? ` with status ${status}` : ''}.</p>
+        <section className="flex flex-col items-center justify-center gap-login-gutter-sm rounded-login-lg border border-login-outline-variant bg-login-surface p-login-gutter-lg py-login-section text-center shadow-sm">
+          <span className="material-symbols-outlined text-login-headline-md text-login-warm-chestnut" aria-hidden="true">
+            inbox
+          </span>
+          <p className="font-login-body text-login-body-md text-login-on-surface-variant">
+            {status ? `No ${emptyLabel} orders.` : 'No orders yet.'}
+          </p>
+        </section>
       ) : (
-        <ul className="space-y-3">
+        <section aria-label="Order list" className="flex flex-col gap-login-gutter-md">
           {orders.data?.map((order) => (
-            <li key={order.id}>
-              <OrderCard
-                order={order}
-                busy={changeStatus.isPending && changeStatus.variables?.id === order.id}
-                onChangeStatus={(next) => changeStatus.mutate({ id: order.id, next })}
-              />
-            </li>
+            <OrderCard
+              key={order.id}
+              order={order}
+              busy={changeStatus.isPending && changeStatus.variables?.id === order.id}
+              onChangeStatus={(next) => changeStatus.mutate({ id: order.id, next })}
+            />
           ))}
-        </ul>
+        </section>
       )}
-    </>
+    </div>
   )
 }
 
-function OrderCard({ order, busy, onChangeStatus }) {
-  const next = NEXT_STATUSES[order.status]
+function OrdersSkeleton() {
   return (
-    <Card>
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <p className="font-medium text-slate-900">
-            #{order.id} · {order.customerName}, {order.city}
-          </p>
-          <p className="text-xs text-slate-500">{formatDate(order.createdAt)}</p>
-        </div>
-        <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS_STYLES[order.status]}`}>
-          {order.status}
-        </span>
-      </div>
-
-      <ul className="mt-3 text-sm text-slate-700">
-        {order.items.map((item) => (
-          <li key={item.productId}>
-            {displayName(item.productNames)} × {item.quantity} · {formatMAD(item.lineTotal)}
-          </li>
-        ))}
-      </ul>
-      <p className="mt-1 text-sm font-semibold text-slate-900">Total: {formatMAD(order.total)} (cash on delivery)</p>
-      <p className="mt-1 text-sm text-slate-600">
-        {order.address} · <span dir="ltr">{order.phone}</span>
-      </p>
-
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        <a
-          href={whatsappLink(order)}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex items-center rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-500"
+    <div role="status" aria-label="Loading orders" className="flex flex-col gap-login-gutter-md">
+      {[0, 1, 2].map((i) => (
+        <div
+          key={i}
+          aria-hidden="true"
+          className="grid grid-cols-1 items-start gap-login-gutter-lg rounded-login-lg border border-login-outline-variant bg-login-surface-container-high p-login-gutter-lg shadow-sm motion-safe:animate-pulse lg:grid-cols-12 lg:items-center"
         >
-          WhatsApp
-        </a>
-        {next.length > 0 && (
-          <select
-            aria-label={`Change status of order ${order.id}`}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-            value=""
-            disabled={busy}
-            onChange={(e) => {
-              const value = e.target.value
-              if (value && confirm(`Change order #${order.id} from ${order.status} to ${value}?`)) {
-                onChangeStatus(value)
-              }
-            }}
-          >
-            <option value="">{busy ? 'Saving…' : 'Change status…'}</option>
-            {next.map((s) => (
-              <option key={s} value={s}>{s}</option>
-            ))}
-          </select>
-        )}
-      </div>
-    </Card>
+          <div className="flex flex-col gap-login-gutter-xs lg:col-span-4">
+            <div className="flex flex-wrap items-center gap-login-gutter-sm">
+              <span className="h-6 w-14 rounded-login-sm bg-login-surface/70"></span>
+              <span className="h-[26px] w-36 rounded-login-sm bg-login-surface/70"></span>
+              <span className="h-[26px] w-20 rounded-login-full bg-login-surface/70"></span>
+            </div>
+            <span className="h-5 w-48 rounded-login-sm bg-login-surface/70"></span>
+            <span className="h-4 w-64 max-w-full rounded-login-sm bg-login-surface/70"></span>
+          </div>
+          <div className="flex flex-col gap-login-gutter-xs lg:col-span-4 lg:border-l lg:border-login-outline-variant lg:pl-login-gutter-lg">
+            <span className="h-5 w-3/4 rounded-login-sm bg-login-surface/70"></span>
+            <span className="h-5 w-1/2 rounded-login-sm bg-login-surface/70"></span>
+          </div>
+          <div className="flex items-center justify-start gap-login-gutter-sm lg:col-span-4 lg:justify-end">
+            <span className="h-9 w-32 rounded-login-full bg-login-surface/70"></span>
+            <span className="h-9 w-28 rounded-login-full bg-login-surface/70"></span>
+          </div>
+        </div>
+      ))}
+    </div>
   )
 }

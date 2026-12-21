@@ -10,11 +10,24 @@ export const NEXT_STATUSES = {
   RETURNED: [],
 }
 
+export const STATUS_LABELS = {
+  NEW: 'New',
+  CONFIRMED: 'Confirmed',
+  SHIPPED: 'Shipped',
+  DELIVERED: 'Delivered',
+  CANCELLED: 'Cancelled',
+  RETURNED: 'Returned',
+}
+
+const BADGE_BASE =
+  'font-login-mono text-login-mono-sm uppercase px-login-gutter-sm py-login-gutter-xs rounded-login-full'
+
+// SHIPPED uses warm-chestnut instead of accent so ivory text clears WCAG AA (6.07:1).
 export const STATUS_STYLES = {
-  NEW: 'bg-blue-100 text-blue-800',
-  CONFIRMED: 'bg-amber-100 text-amber-800',
-  SHIPPED: 'bg-violet-100 text-violet-800',
-  DELIVERED: 'bg-green-100 text-green-800',
-  CANCELLED: 'bg-slate-200 text-slate-700',
-  RETURNED: 'bg-red-100 text-red-800',
+  NEW: `${BADGE_BASE} bg-login-surface-container-high text-login-on-surface border border-login-accent`,
+  CONFIRMED: `${BADGE_BASE} bg-login-roasted-umber text-login-ivory-cream`,
+  SHIPPED: `${BADGE_BASE} bg-login-warm-chestnut text-login-ivory-cream`,
+  DELIVERED: `${BADGE_BASE} bg-login-espresso text-login-ivory-cream`,
+  CANCELLED: `${BADGE_BASE} bg-transparent text-login-warm-chestnut border border-login-muted-taupe line-through`,
+  RETURNED: `${BADGE_BASE} bg-login-error/10 text-login-error border border-login-error/30`,
 }
