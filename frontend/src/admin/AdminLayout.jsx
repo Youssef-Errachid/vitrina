@@ -1,20 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { Outlet, useLocation, useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import gsap from 'gsap'
 import { useGSAP } from '@gsap/react'
 import { clearToken } from '../lib/auth'
+import AdminHeader from './AdminHeader'
 
 const WELCOME_DURATION = 0.5
 const WELCOME_REDUCED_DURATION = 0.3
 const WELCOME_Y = 12
-
-const LINKS = [
-  { to: '/admin/orders', label: 'Orders' },
-  { to: '/admin/products', label: 'Products' },
-  { to: '/admin/categories', label: 'Categories' },
-  { to: '/admin/stats', label: 'Statistics' },
-]
 
 export default function AdminLayout() {
   const navigate = useNavigate()
@@ -82,7 +76,7 @@ export default function AdminLayout() {
   }
 
   return (
-    <div ref={rootRef} className="min-h-screen bg-slate-100">
+    <div ref={rootRef} className="min-h-screen bg-login-surface-container">
       {welcomeActive && (
         <div
           ref={overlayRef}
@@ -90,31 +84,9 @@ export default function AdminLayout() {
           aria-hidden="true"
         ></div>
       )}
-      <div ref={contentRef} className="min-h-screen">
-        <header className="sticky top-0 z-10 border-b border-slate-200 bg-white">
-          <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
-            <span className="font-semibold text-slate-900">Vitrina</span>
-            <nav className="flex flex-1 gap-1 overflow-x-auto">
-              {LINKS.map((link) => (
-                <NavLink
-                  key={link.to}
-                  to={link.to}
-                  className={({ isActive }) =>
-                    `rounded-lg px-3 py-1.5 text-sm font-medium ${
-                      isActive ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'
-                    }`
-                  }
-                >
-                  {link.label}
-                </NavLink>
-              ))}
-            </nav>
-            <button type="button" onClick={logout} className="text-sm text-slate-500 hover:text-slate-900">
-              Log out
-            </button>
-          </div>
-        </header>
-        <main className="mx-auto max-w-5xl px-4 py-6">
+      <div ref={contentRef} className="flex min-h-screen flex-col">
+        <AdminHeader onLogout={logout} />
+        <main className="mx-auto w-full max-w-6xl flex-1 px-login-gutter-lg py-login-gutter-xl md:px-login-page-margin md:py-login-section">
           <Outlet />
         </main>
       </div>

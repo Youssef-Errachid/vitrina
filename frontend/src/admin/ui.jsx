@@ -31,10 +31,13 @@ export function Field({ label, hint, children }) {
 export const inputClass =
   'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-slate-900 focus:outline-none'
 
-export function ErrorMessage({ error }) {
+export function ErrorMessage({
+  error,
+  className = 'rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800',
+}) {
   if (!error) return null
   return (
-    <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
+    <p role="alert" className={className}>
       {error.message ?? String(error)}
     </p>
   )
