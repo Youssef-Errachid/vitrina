@@ -1,13 +1,17 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../lib/api'
-import { Button, Card, ErrorMessage } from '../ui'
+import { ErrorMessage } from '../ui'
 import { MAX_IMAGES } from './productForm'
+import { CARD_CLASS, ERROR_CLASS, OUTLINED_PILL_CLASS, WizardButton } from './wizardUi'
 
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/quicktime']
 const MAX_IMAGE_MB = 10
 const MAX_VIDEO_MB = 50
+
+const REPLACE_LABEL_CLASS =
+  'inline-flex h-8 cursor-pointer items-center justify-center rounded-login-md border border-login-outline-variant bg-login-surface text-login-on-surface transition-colors duration-login-state-change ease-login-state-change hover:bg-login-surface-container-high focus-within:ring-2 focus-within:ring-login-accent'
 
 // Step 3 — images (1 to 5, the first is the main image) and optional videos.
 // Media belong to the product, so every template shows the same files.
@@ -109,126 +113,249 @@ export default function MediaManager({ productId, media }) {
   }
 
   return (
-    <div className="space-y-6">
-      <Card className="space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 className="font-medium text-slate-900">Product images</h2>
-            <p className="text-xs text-slate-500">
+    <div className="flex flex-col gap-login-gutter-lg">
+      <section className={`${CARD_CLASS} flex flex-col gap-login-gutter-md`}>
+        <div className="flex flex-wrap items-start justify-between gap-login-gutter-md">
+          <div className="flex max-w-2xl flex-col gap-login-gutter-xs">
+            <h2 className="font-login-headline text-login-headline-md text-login-on-surface">Product images</h2>
+            <p className="font-login-body text-login-body-md text-login-on-surface-variant">
               1 to {MAX_IMAGES} images · JPEG, PNG or WebP up to {MAX_IMAGE_MB} MB. Image 1 is the main image, the others
               form the gallery. Every template uses these same images. ← → reorder, ↻ replaces, ✕ removes.
             </p>
           </div>
-          <span className={`rounded-full px-3 py-1 text-sm font-semibold ${
-            images.length === 0 ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700'
-          }`}>
+          <span
+            className={`inline-flex shrink-0 items-center gap-login-gutter-xs rounded-login-full border px-login-gutter-md py-login-gutter-xs font-login-mono text-login-mono-sm tabular-nums ${
+              images.length === 0
+                ? 'border-login-accent bg-login-warm-sand text-login-espresso'
+                : 'border-login-outline-variant bg-login-surface-container text-login-warm-chestnut'
+            }`}
+          >
+            {images.length === 0 && <span className="h-1.5 w-1.5 rounded-login-full bg-login-accent" aria-hidden="true" />}
             {images.length} / {MAX_IMAGES}
           </span>
         </div>
 
-        <ErrorMessage error={notice ?? upload.error ?? replace.error ?? reorder.error ?? remove.error} />
+        <ErrorMessage error={notice ?? upload.error ?? replace.error ?? reorder.error ?? remove.error} className={ERROR_CLASS} />
 
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <ul className="grid grid-cols-2 gap-login-gutter-md sm:grid-cols-3 lg:grid-cols-5">
           {images.map((m, i) => (
-            <li key={m.id} className={`overflow-hidden rounded-xl bg-white ring-1 ${i === 0 ? 'ring-2 ring-slate-900' : 'ring-slate-200'}`}>
+            <li
+              key={m.id}
+              className={`flex flex-col overflow-hidden rounded-login-lg border bg-login-surface shadow-sm ${
+                i === 0 ? 'border-2 border-login-espresso' : 'border-login-outline-variant'
+              }`}
+            >
               <div className="relative">
-                <img src={m.url} alt={`Image ${i + 1}`} className={`aspect-square w-full object-cover ${replacing === m.id ? 'opacity-40' : ''}`} />
-                <span className={`absolute start-2 top-2 rounded-full px-2 py-0.5 text-xs font-semibold ${
-                  i === 0 ? 'bg-slate-900 text-white' : 'bg-white/90 text-slate-700'
-                }`}>
+                <img
+                  src={m.url}
+                  alt={`Image ${i + 1}`}
+                  className={`aspect-square w-full object-cover ${replacing === m.id ? 'opacity-40' : ''}`}
+                />
+                <span
+                  className={`absolute start-2 top-2 rounded-login-full px-login-gutter-sm py-0.5 font-login-mono text-login-mono-sm ${
+                    i === 0
+                      ? 'bg-login-espresso text-login-ivory-cream'
+                      : 'border border-login-outline-variant bg-login-surface/90 text-login-on-surface'
+                  }`}
+                >
                   {i === 0 ? 'Main image' : `Image ${i + 1}`}
                 </span>
-                {replacing === m.id && <span className="absolute inset-0 grid place-items-center text-sm font-medium">Replacing…</span>}
+                {replacing === m.id && (
+                  <span className="absolute inset-0 grid place-items-center bg-login-surface/40 font-login-label text-login-label-lg text-login-on-surface">
+                    Replacing…
+                  </span>
+                )}
               </div>
-              <div className="grid grid-cols-4 gap-1 bg-slate-50 p-1.5">
-                <Button variant="secondary" className="px-0 py-1" aria-label="Move earlier" title="Move earlier"
-                        disabled={busy || i === 0} onClick={() => moveImage(i, -1)}>←</Button>
-                <label title="Replace this image"
-                       className={`grid cursor-pointer place-items-center rounded-lg bg-white text-sm text-slate-900 ring-1 ring-slate-300 hover:bg-slate-50 ${busy ? 'pointer-events-none opacity-50' : ''}`}>
-                  <span aria-hidden="true">↻</span>
+              <div className="grid grid-cols-4 gap-1 border-t border-login-outline-variant bg-login-surface-container p-1">
+                <WizardButton
+                  variant="icon"
+                  className="h-8 w-full rounded-login-md"
+                  aria-label="Move earlier"
+                  title="Move earlier"
+                  disabled={busy || i === 0}
+                  onClick={() => moveImage(i, -1)}
+                >
+                  <span className="material-symbols-outlined text-login-body-lg" aria-hidden="true">
+                    arrow_back
+                  </span>
+                </WizardButton>
+                <label
+                  title="Replace this image"
+                  className={`${REPLACE_LABEL_CLASS} ${busy ? 'pointer-events-none opacity-40' : ''}`}
+                >
+                  <span className="material-symbols-outlined text-login-body-lg" aria-hidden="true">
+                    refresh
+                  </span>
                   <span className="sr-only">Replace image {i + 1}</span>
-                  <input type="file" accept={IMAGE_TYPES.join(',')} className="sr-only" disabled={busy}
-                         onChange={(e) => {
-                           const file = e.target.files[0]
-                           e.target.value = ''
-                           if (file) replaceImage(m.id, file)
-                         }} />
+                  <input
+                    type="file"
+                    accept={IMAGE_TYPES.join(',')}
+                    className="sr-only"
+                    disabled={busy}
+                    onChange={(e) => {
+                      const file = e.target.files[0]
+                      e.target.value = ''
+                      if (file) replaceImage(m.id, file)
+                    }}
+                  />
                 </label>
-                <Button variant="danger" className="px-0 py-1" aria-label="Remove image" title="Remove" disabled={busy}
-                        onClick={() => {
-                          if (confirm(images.length === 1
-                            ? 'Remove the only image? The product cannot be published without one.'
-                            : 'Remove this image?')) remove.mutate(m.id)
-                        }}>✕</Button>
-                <Button variant="secondary" className="px-0 py-1" aria-label="Move later" title="Move later"
-                        disabled={busy || i === images.length - 1} onClick={() => moveImage(i, 1)}>→</Button>
+                <WizardButton
+                  variant="iconDanger"
+                  className="h-8 w-full rounded-login-md"
+                  aria-label="Remove image"
+                  title="Remove"
+                  disabled={busy}
+                  onClick={() => {
+                    if (
+                      confirm(
+                        images.length === 1
+                          ? 'Remove the only image? The product cannot be published without one.'
+                          : 'Remove this image?',
+                      )
+                    )
+                      remove.mutate(m.id)
+                  }}
+                >
+                  <span className="material-symbols-outlined text-login-body-lg" aria-hidden="true">
+                    close
+                  </span>
+                </WizardButton>
+                <WizardButton
+                  variant="icon"
+                  className="h-8 w-full rounded-login-md"
+                  aria-label="Move later"
+                  title="Move later"
+                  disabled={busy || i === images.length - 1}
+                  onClick={() => moveImage(i, 1)}
+                >
+                  <span className="material-symbols-outlined text-login-body-lg" aria-hidden="true">
+                    arrow_forward
+                  </span>
+                </WizardButton>
               </div>
             </li>
           ))}
 
           {pending.map((p) => (
-            <li key={p.key} className="relative overflow-hidden rounded-xl ring-1 ring-slate-200">
+            <li
+              key={p.key}
+              className="relative overflow-hidden rounded-login-lg border border-login-outline-variant bg-login-surface"
+            >
               <img src={p.url} alt="" className="aspect-square w-full object-cover opacity-50" />
-              <span className="absolute inset-0 grid place-items-center text-sm font-medium text-slate-900">Uploading…</span>
+              <span className="absolute inset-0 grid place-items-center bg-login-surface/40 font-login-label text-login-label-lg text-login-on-surface">
+                Uploading…
+              </span>
             </li>
           ))}
 
           {Array.from({ length: Math.max(0, free - pending.length) }, (_, i) => (
             <li key={`slot-${i}`}>
-              <label className={`grid aspect-square cursor-pointer place-items-center rounded-xl border-2 border-dashed text-center text-sm transition ${
-                i === 0 ? 'border-slate-400 text-slate-700 hover:border-slate-900 hover:bg-white' : 'border-slate-200 text-slate-400 hover:border-slate-400'
-              } ${busy ? 'pointer-events-none opacity-50' : ''}`}>
-                <span>
-                  <span className="block text-2xl" aria-hidden="true">+</span>
-                  {images.length + pending.length + i === 0 ? 'Add main image' : 'Add image'}
+              <label
+                className={`grid aspect-square cursor-pointer place-items-center rounded-login-lg border-2 border-dashed p-login-gutter-sm text-center transition-colors duration-login-state-change ease-login-state-change focus-within:ring-2 focus-within:ring-login-accent ${
+                  i === 0
+                    ? 'border-login-muted-taupe bg-login-surface-container text-login-on-surface hover:border-login-accent hover:bg-login-surface'
+                    : 'border-login-outline-variant bg-login-surface text-login-warm-chestnut hover:border-login-accent hover:text-login-on-surface'
+                } ${busy ? 'pointer-events-none opacity-40' : ''}`}
+              >
+                <span className="flex flex-col items-center gap-login-gutter-xs">
+                  <span className="material-symbols-outlined text-login-headline-md" aria-hidden="true">
+                    add
+                  </span>
+                  <span className="font-login-label text-login-label-sm">
+                    {images.length + pending.length + i === 0 ? 'Add main image' : 'Add image'}
+                  </span>
                 </span>
-                <input type="file" accept={IMAGE_TYPES.join(',')} multiple className="sr-only" disabled={busy}
-                       onChange={(e) => {
-                         const files = e.target.files
-                         if (files.length) addImages(files)
-                         e.target.value = ''
-                       }} />
+                <input
+                  type="file"
+                  accept={IMAGE_TYPES.join(',')}
+                  multiple
+                  className="sr-only"
+                  disabled={busy}
+                  onChange={(e) => {
+                    const files = e.target.files
+                    if (files.length) addImages(files)
+                    e.target.value = ''
+                  }}
+                />
               </label>
             </li>
           ))}
         </ul>
         {images.length === MAX_IMAGES && (
-          <p className="text-xs text-slate-500">All {MAX_IMAGES} slots are used. Use ↻ to replace an image.</p>
+          <p className="font-login-body text-login-body-md text-login-warm-chestnut">
+            All {MAX_IMAGES} slots are used. Use ↻ to replace an image.
+          </p>
         )}
-      </Card>
+      </section>
 
-      <Card className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="font-medium text-slate-900">Videos <span className="font-normal text-slate-400">(optional)</span></h2>
-            <p className="text-xs text-slate-500">MP4, WebM or MOV up to {MAX_VIDEO_MB} MB. Shown after the images.</p>
+      <section className={`${CARD_CLASS} flex flex-col gap-login-gutter-md`}>
+        <div className="flex flex-wrap items-start justify-between gap-login-gutter-md">
+          <div className="flex max-w-2xl flex-col gap-login-gutter-xs">
+            <h2 className="font-login-headline text-login-headline-md text-login-on-surface">
+              Videos{' '}
+              <span className="font-login-body text-login-body-md text-login-warm-chestnut">(optional)</span>
+            </h2>
+            <p className="font-login-body text-login-body-md text-login-on-surface-variant">
+              MP4, WebM or MOV up to {MAX_VIDEO_MB} MB. Shown after the images.
+            </p>
           </div>
-          <label className={`cursor-pointer rounded-lg bg-white px-4 py-2 text-sm font-medium text-slate-900 ring-1 ring-slate-300 hover:bg-slate-50 ${busy ? 'pointer-events-none opacity-50' : ''}`}>
-            Upload video
-            <input type="file" accept={VIDEO_TYPES.join(',')} multiple className="sr-only" disabled={busy}
-                   onChange={(e) => {
-                     const files = e.target.files
-                     if (files.length) addVideos(files)
-                     e.target.value = ''
-                   }} />
+          <label
+            className={`${OUTLINED_PILL_CLASS} cursor-pointer focus-within:ring-2 focus-within:ring-login-accent focus-within:ring-offset-2 focus-within:ring-offset-login-surface ${
+              busy ? 'pointer-events-none opacity-40' : ''
+            }`}
+          >
+            <span className="material-symbols-outlined text-login-body-lg" aria-hidden="true">
+              add
+            </span>
+            <span>Upload video</span>
+            <input
+              type="file"
+              accept={VIDEO_TYPES.join(',')}
+              multiple
+              className="sr-only"
+              disabled={busy}
+              onChange={(e) => {
+                const files = e.target.files
+                if (files.length) addVideos(files)
+                e.target.value = ''
+              }}
+            />
           </label>
         </div>
         {videos.length === 0 ? (
-          <p className="text-sm text-slate-500">No videos.</p>
+          <div className="flex flex-col items-center justify-center gap-login-gutter-xs rounded-login-md border border-dashed border-login-outline-variant bg-login-surface-container px-login-gutter-lg py-login-gutter-lg text-center">
+            <span className="material-symbols-outlined text-login-headline-md text-login-warm-chestnut" aria-hidden="true">
+              videocam
+            </span>
+            <p className="font-login-body text-login-body-md text-login-on-surface-variant">No videos.</p>
+          </div>
         ) : (
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <ul className="grid grid-cols-2 gap-login-gutter-md sm:grid-cols-4">
             {videos.map((v) => (
-              <li key={v.id} className="overflow-hidden rounded-xl ring-1 ring-slate-200">
-                <video src={v.url} className="aspect-square w-full bg-black object-cover" muted controls />
-                <div className="flex justify-end bg-slate-50 p-1.5">
-                  <Button variant="danger" className="px-2 py-1" aria-label="Remove video" disabled={busy}
-                          onClick={() => confirm('Remove this video?') && remove.mutate(v.id)}>✕</Button>
+              <li
+                key={v.id}
+                className="flex flex-col overflow-hidden rounded-login-lg border border-login-outline-variant bg-login-surface shadow-sm"
+              >
+                <video src={v.url} className="aspect-square w-full bg-login-espresso object-cover" muted controls />
+                <div className="flex justify-end border-t border-login-outline-variant bg-login-surface-container p-1">
+                  <WizardButton
+                    variant="iconDanger"
+                    className="h-8 w-8"
+                    aria-label="Remove video"
+                    title="Remove video"
+                    disabled={busy}
+                    onClick={() => confirm('Remove this video?') && remove.mutate(v.id)}
+                  >
+                    <span className="material-symbols-outlined text-login-body-lg" aria-hidden="true">
+                      close
+                    </span>
+                  </WizardButton>
                 </div>
               </li>
             ))}
           </ul>
         )}
-      </Card>
+      </section>
     </div>
   )
 }
