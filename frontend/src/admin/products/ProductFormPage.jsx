@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useParams, useSearchParams } from 'react-router'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { api } from '../../lib/api'
 import { hasTemplate } from '../../store/templates/registry'
 import { ErrorMessage } from '../ui'
@@ -22,12 +22,16 @@ const ERROR_CLASS =
 const OUTLINED_PILL_CLASS =
   'inline-flex items-center justify-center gap-login-gutter-xs rounded-login-full border border-login-muted-taupe px-login-gutter-md py-login-gutter-sm font-login-label text-login-label-lg text-login-on-surface transition-colors duration-login-state-change ease-login-state-change hover:bg-login-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-login-accent focus-visible:ring-offset-2 focus-visible:ring-offset-login-surface-container'
 
+const DANGER_PILL_CLASS =
+  'inline-flex items-center justify-center gap-login-gutter-xs rounded-login-full border border-login-error/40 bg-login-surface px-login-gutter-md py-login-gutter-sm font-login-label text-login-label-lg text-login-error transition-colors duration-login-state-change ease-login-state-change hover:bg-login-error/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-login-accent focus-visible:ring-offset-2 focus-visible:ring-offset-login-surface-container disabled:cursor-not-allowed disabled:opacity-50'
+
 // New product:  template -> information (saved as a draft) -> images -> preview & publish.
 // Existing product: any step, any time; the template can be switched without touching product data.
 // The current step is in ?step= (and the chosen template of a new product in ?template=), so reloads keep it.
 export default function ProductFormPage() {
   const { id } = useParams()
   const [params, setParams] = useSearchParams()
+  const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [dirty, setDirty] = useState(false)
   const [switched, setSwitched] = useState(null)
@@ -46,6 +50,15 @@ export default function ProductFormPage() {
       queryClient.setQueryData(['product', id], data)
       queryClient.invalidateQueries({ queryKey: ['products'] })
       setSwitched(template.name)
+    },
+  })
+
+  const remove = useMutation({
+    mutationFn: () => api(`/admin/products/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      queryClient.removeQueries({ queryKey: ['product', id] })
+      queryClient.invalidateQueries({ queryKey: ['products'] })
+      navigate('/admin/products', { replace: true })
     },
   })
 
@@ -84,6 +97,16 @@ export default function ProductFormPage() {
     switchTemplate.mutate(next)
   }
 
+  function deleteProduct() {
+    const name =
+      product.data?.translations?.en?.name ||
+      product.data?.translations?.fr?.name ||
+      product.data?.translations?.ar?.name ||
+      product.data?.slug
+    if (!confirm(`Delete the product "${name}"? This cannot be undone.`)) return
+    remove.mutate()
+  }
+
   return (
     <div className="flex flex-col gap-login-gutter-lg">
       <section className="flex flex-col justify-between gap-login-gutter-md border-b border-login-outline-variant pb-login-gutter-md sm:flex-row sm:items-end">
@@ -109,10 +132,24 @@ export default function ProductFormPage() {
             </span>
             <span>All products</span>
           </Link>
+          {id && product.data && (
+            <button
+              type="button"
+              onClick={deleteProduct}
+              disabled={remove.isPending || switchTemplate.isPending}
+              className={DANGER_PILL_CLASS}
+            >
+              <span className="material-symbols-outlined text-login-title-lg" aria-hidden="true">
+                delete
+              </span>
+              <span>{remove.isPending ? 'Deleting…' : 'Delete product'}</span>
+            </button>
+          )}
         </div>
       </section>
 
       <ErrorMessage error={error} className={ERROR_CLASS} />
+      <ErrorMessage error={remove.error} className={ERROR_CLASS} />
       {!error && loading && (
         <p role="status" className="py-login-section text-center font-login-body text-login-body-md text-login-warm-chestnut">
           Loading…

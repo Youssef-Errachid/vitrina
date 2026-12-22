@@ -45,12 +45,12 @@
   --spacing-login-page-margin: 32px;
 
   /* Fonts */
-  --font-login-display: "Playfair Display", sans-serif;
-  --font-login-headline: "Playfair Display", sans-serif;
-  --font-login-title: "Raleway", sans-serif;
-  --font-login-body: "Raleway", sans-serif;
-  --font-login-label: "Raleway", sans-serif;
-  --font-login-mono: "Spline Sans Mono", monospace;
+  --font-login-display: "Playfair Display", "Noto Naskh Arabic", sans-serif;
+  --font-login-headline: "Playfair Display", "Noto Naskh Arabic", sans-serif;
+  --font-login-title: "Raleway", "Noto Sans Arabic", sans-serif;
+  --font-login-body: "Raleway", "Noto Sans Arabic", sans-serif;
+  --font-login-label: "Raleway", "Noto Sans Arabic", sans-serif;
+  --font-login-mono: "Spline Sans Mono", "Noto Sans Arabic", monospace;
 
   /* Type scale */
   --text-login-display-lg: 48px;
@@ -142,6 +142,12 @@
   font-size: var(--text-login-headline-md);
   letter-spacing: var(--text-login-headline-md--letter-spacing);
   font-weight: var(--text-login-headline-md--font-weight);
+}
+
+.material-symbols-outlined.text-login-display-lg {
+  font-size: var(--text-login-display-lg);
+  letter-spacing: var(--text-login-display-lg--letter-spacing);
+  font-weight: var(--text-login-display-lg--font-weight);
 }
 
 /* Matches the custom chevron used by the design's Tailwind forms plugin. */
