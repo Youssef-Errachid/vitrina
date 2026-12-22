@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
+import vitrenaLogo from '../assets/vitrenaLogo.png'
 
 const LINKS = [
   { to: '/admin/orders', label: 'Orders' },
@@ -45,15 +46,11 @@ export default function AdminHeader({ onLogout }) {
               to="/admin/orders"
               className="flex items-center gap-login-gutter-sm rounded-login-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-login-accent"
             >
-              <span
-                className="inline-flex h-8 w-8 items-center justify-center rounded-login-full border border-login-accent bg-login-roasted-umber font-login-display text-login-title-lg text-login-ivory-cream"
-                aria-hidden="true"
-              >
-                V
-              </span>
-              <span className="font-login-label text-login-label-sm uppercase text-login-ivory-cream">
-                Vitrina
-              </span>
+              <img
+                src={vitrenaLogo}
+                alt="Vitrina"
+                className="h-8 w-auto mix-blend-screen"
+              />
             </Link>
 
             <nav aria-label="Primary" className="hidden items-center gap-login-gutter-xs md:flex">
