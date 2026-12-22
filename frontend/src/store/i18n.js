@@ -9,9 +9,18 @@ export const FALLBACK_LANG = 'fr'
 
 const MESSAGES = {
   fr: {
+    storeTitle: 'Collection choisie',
+    storeSubtitle: 'Essentiels marocains faits main, livrés chez vous avec paiement à la livraison.',
+    itemsCount_one: '1 article',
+    itemsCount_other: '{count} articles',
+    searchLabel: 'Rechercher des produits',
+    categories: 'Catégories',
     search: 'Rechercher un produit…',
     all: 'Tout',
     noProducts: 'Aucun produit trouvé.',
+    noResults: 'Aucun produit trouvé.',
+    clearFilters: 'Effacer les filtres',
+    retry: 'Réessayer',
     explore: 'Découvrir tous les produits',
     backToStore: '← Tous les produits',
     orderNow: 'Commander maintenant',
@@ -62,9 +71,18 @@ const MESSAGES = {
     preview: 'Aperçu — le formulaire de commande est désactivé.',
   },
   ar: {
+    storeTitle: 'تشكيلة مختارة',
+    storeSubtitle: 'منتجات مغربية مصنوعة يدويا تصلك إلى باب بيتك مع الدفع عند الاستلام.',
+    itemsCount_one: 'منتج واحد',
+    itemsCount_other: '{count} منتجات',
+    searchLabel: 'ابحث عن المنتجات',
+    categories: 'الفئات',
     search: 'ابحث عن منتج…',
     all: 'الكل',
     noProducts: 'لا توجد منتجات.',
+    noResults: 'لا توجد منتجات.',
+    clearFilters: 'مسح الفلاتر',
+    retry: 'إعادة المحاولة',
     explore: 'اكتشف جميع المنتجات',
     backToStore: '→ جميع المنتجات',
     orderNow: 'اطلب الآن',
@@ -115,9 +133,18 @@ const MESSAGES = {
     preview: 'معاينة — نموذج الطلب معطل.',
   },
   en: {
+    storeTitle: 'Curated Collection',
+    storeSubtitle: 'Handcrafted Moroccan essentials delivered to your door with cash on delivery.',
+    itemsCount_one: '1 item',
+    itemsCount_other: '{count} items',
+    searchLabel: 'Search products',
+    categories: 'Categories',
     search: 'Search for a product…',
     all: 'All',
     noProducts: 'No products found.',
+    noResults: 'No products found.',
+    clearFilters: 'Clear filters',
+    retry: 'Retry',
     explore: 'Explore all products',
     backToStore: '← All products',
     orderNow: 'Order now',
@@ -169,8 +196,19 @@ const MESSAGES = {
   },
 }
 
+function lookup(lang, key) {
+  return MESSAGES[lang]?.[key] ?? MESSAGES[FALLBACK_LANG][key]
+}
+
 export function translate(lang, key, vars = {}) {
-  const text = MESSAGES[lang]?.[key] ?? MESSAGES[FALLBACK_LANG][key] ?? key
+  let text
+  if (vars.count !== undefined) {
+    const form = Number(vars.count) === 1 ? 'one' : 'other'
+    text = lookup(lang, `${key}_${form}`) ?? lookup(lang, key)
+  } else {
+    text = lookup(lang, key)
+  }
+  text = text ?? key
   return text.replace(/\{(\w+)\}/g, (_, name) => vars[name] ?? '')
 }
 
