@@ -21,13 +21,13 @@ function useWidth(ref) {
 
 // An iframe rendered at a real device width, scaled down to fit its container.
 // Using a real page (not a component) means media queries, fixed bars and RTL behave exactly as for customers.
-export function ScaledFrame({ src, width, height, title, interactive = true, className = '' }) {
+export function ScaledFrame({ src, width, height, title, interactive = true, className = '', frameClassName = '' }) {
   const box = useRef(null)
   const available = useWidth(box)
   const scale = available ? Math.min(1, available / width) : 0
   return (
     <div ref={box} className={className}>
-      <div className="mx-auto overflow-hidden" style={{ width: width * scale, height: height * scale }}>
+      <div className={`mx-auto overflow-hidden ${frameClassName}`} style={{ width: width * scale, height: height * scale }}>
         {scale > 0 && (
           <iframe
             src={src}
@@ -44,40 +44,45 @@ export function ScaledFrame({ src, width, height, title, interactive = true, cla
   )
 }
 
+const SEGMENTED_GROUP_CLASS =
+  'inline-flex items-center gap-0.5 rounded-login-full border border-login-outline-variant bg-login-surface-container p-1'
+const SEGMENTED_BUTTON_CLASS =
+  'rounded-login-full px-login-gutter-sm py-1 font-login-label text-login-label-sm transition-colors duration-login-state-change ease-login-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-login-accent'
+
 // Device and language switcher around a ScaledFrame. `path` must not contain a query string.
 export function DevicePreview({ path, title, reloadKey, toolbarExtra }) {
   const [device, setDevice] = useState('mobile')
   const [lang, setLang] = useState('fr')
   const current = DEVICES.find((d) => d.key === device)
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="flex gap-1 rounded-lg bg-slate-100 p-1" role="group" aria-label="Device">
+    <div className="space-y-login-gutter-md">
+      <div className="flex flex-wrap items-center gap-login-gutter-sm">
+        <div className={SEGMENTED_GROUP_CLASS} role="group" aria-label="Device">
           {DEVICES.map((d) => (
             <button key={d.key} type="button" aria-pressed={device === d.key} onClick={() => setDevice(d.key)}
-                    className={`rounded-md px-3 py-1.5 text-sm font-medium ${device === d.key ? 'bg-white shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}>
+                    className={`${SEGMENTED_BUTTON_CLASS} ${device === d.key ? 'bg-login-surface text-login-on-surface shadow-sm' : 'text-login-on-surface-variant hover:text-login-on-surface'}`}>
               {d.label}
             </button>
           ))}
         </div>
-        <div className="flex gap-1 rounded-lg bg-slate-100 p-1" role="group" aria-label="Language">
+        <div className={SEGMENTED_GROUP_CLASS} role="group" aria-label="Language">
           {STORE_LANGS.map((l) => (
             <button key={l.code} type="button" aria-pressed={lang === l.code} onClick={() => setLang(l.code)}
-                    className={`rounded-md px-3 py-1.5 text-sm font-medium ${lang === l.code ? 'bg-white shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}>
+                    className={`${SEGMENTED_BUTTON_CLASS} ${lang === l.code ? 'bg-login-surface text-login-on-surface shadow-sm' : 'text-login-on-surface-variant hover:text-login-on-surface'}`}>
               {l.code.toUpperCase()}
             </button>
           ))}
         </div>
         {toolbarExtra}
       </div>
-      <div className={`rounded-2xl bg-slate-200/70 ${device === 'mobile' ? 'p-4' : 'p-2'}`}>
+      <div className={`rounded-login-xl bg-login-surface-container-high ${device === 'mobile' ? 'p-4' : 'p-2'}`}>
         <ScaledFrame
           key={`${device}-${lang}-${reloadKey ?? ''}`}
           src={`${path}?lang=${lang}`}
           width={current.width}
           height={current.height}
           title={title}
-          className={device === 'mobile' ? 'mx-auto max-w-[390px] overflow-hidden rounded-[2rem] ring-8 ring-slate-900' : 'overflow-hidden rounded-xl'}
+          className={device === 'mobile' ? 'mx-auto max-w-[390px] overflow-hidden rounded-[2rem] ring-8 ring-login-espresso' : 'overflow-hidden rounded-login-lg'}
         />
       </div>
     </div>

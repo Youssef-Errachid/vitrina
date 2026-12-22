@@ -3,8 +3,10 @@ export default {
   code: 'marketplace',
   name: 'Marketplace',
   tagline: 'Complete e-commerce page',
+  badge: 'Recommended',
+  frame: 'light',
   description:
-    'Image gallery with thumbnails, price and buy buttons, trust badges, features, customer reviews, FAQ and related products.',
+    'Classic e-commerce product page. Gallery on the left, purchase box on the right, structured details and FAQ below.',
   defaultColor: '#2563eb',
   sections: ['description', 'features', 'reviews', 'faq', 'related'],
   options: [
