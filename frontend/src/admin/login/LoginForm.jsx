@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import vitrenaLogo from '../../assets/vitrenaLogo.png'
 
 export default function LoginForm({
   email,
@@ -41,17 +42,13 @@ export default function LoginForm({
       <div className="flex flex-col gap-login-gutter-lg">
         {/* Brand Header */}
         <header data-anim="form-header" className="flex items-center justify-between gap-login-gutter-md">
-          <div className="flex items-center gap-login-gutter-sm">
-            <span
-              className="inline-flex items-center justify-center w-9 h-9 rounded-login-full bg-login-espresso text-login-ivory-cream font-login-display text-login-title-lg shadow-sm"
-              aria-hidden="true"
-            >
-              V
-            </span>
-            <div className="flex flex-col">
-              <span className="font-login-label text-login-label-sm uppercase text-login-on-surface">Vitrina</span>
-            </div>
-          </div>
+          <span className="inline-flex items-center justify-center rounded-login-md bg-login-espresso px-login-gutter-sm py-login-gutter-xs shadow-sm">
+            <img
+              src={vitrenaLogo}
+              alt="Vitrina"
+              className="h-7 w-auto mix-blend-screen"
+            />
+          </span>
           <span className="font-login-mono text-login-mono-sm px-login-gutter-md py-login-gutter-xs rounded-login-full bg-login-surface-container border border-login-outline-variant text-login-on-surface-variant">
             Admin Portal
           </span>

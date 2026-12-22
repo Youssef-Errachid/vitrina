@@ -1,4 +1,5 @@
 import loginArch from '../../assets/login-arch.webp'
+import vitrenaLogo from '../../assets/vitrenaLogo.png'
 
 export default function LoginShowcase() {
   const year = new Date().getFullYear()
@@ -28,7 +29,11 @@ export default function LoginShowcase() {
       >
         {/* Top Monogram Seal */}
         <div data-anim="showcase-top" className="flex items-center justify-between gap-login-gutter-sm">
-          <span className="font-login-label text-login-label-sm uppercase text-login-warm-sand">Vitrina</span>
+          <img
+            src={vitrenaLogo}
+            alt="Vitrina"
+            className="h-8 w-auto mix-blend-screen"
+          />
           <span className="w-10 h-px bg-login-accent" aria-hidden="true"></span>
         </div>
 
