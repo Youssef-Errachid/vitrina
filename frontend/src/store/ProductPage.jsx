@@ -37,7 +37,7 @@ export default function ProductPage() {
         ) : (
           <>
             <p className="text-lg font-medium">{t('notFound')}</p>
-            <Link to="/" className="mt-4 inline-block underline">{t('explore')}</Link>
+            <Link to="/shop" className="mt-4 inline-block underline">{t('explore')}</Link>
           </>
         )}
       </div>

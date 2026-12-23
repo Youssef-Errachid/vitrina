@@ -150,7 +150,7 @@ export default function EditorialTemplate({ product, text, preview, show, option
       </section>
 
       <footer className="px-6 py-10 text-center">
-        <Link to="/" className={`${serif} text-lg underline decoration-[var(--accent)] underline-offset-8 hover:text-[var(--accent)]`}>
+        <Link to="/shop" className={`${serif} text-lg underline decoration-[var(--accent)] underline-offset-8 hover:text-[var(--accent)]`}>
           {t('explore')}
         </Link>
       </footer>

@@ -1,75 +1,20 @@
-import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { createBrowserRouter, Navigate, RouterProvider } from 'react-router'
 import './index.css'
-import NotFound from './NotFound.jsx'
-import AdminLayout from './admin/AdminLayout.jsx'
-import LoginPage from './admin/LoginPage.jsx'
-import RequireAuth from './admin/RequireAuth.jsx'
-import CategoriesPage from './admin/categories/CategoriesPage.jsx'
-import OrdersPage from './admin/orders/OrdersPage.jsx'
-import StatsPage from './admin/stats/StatsPage.jsx'
-import ProductFormPage from './admin/products/ProductFormPage.jsx'
-import PreviewPage from './admin/products/PreviewPage.jsx'
-import TemplateDemoPage from './admin/products/TemplateDemoPage.jsx'
-import ProductsPage from './admin/products/ProductsPage.jsx'
-import ProductPage from './store/ProductPage.jsx'
-import StoreLayout from './store/StoreLayout.jsx'
-import StorePage from './store/StorePage.jsx'
+import LandingRoot from './landing/LandingRoot.jsx'
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      refetchOnWindowFocus: false,
-      // Retry only server/network errors, not 4xx answers.
-      retry: (count, error) => count < 2 && !(error?.status >= 400 && error?.status < 500),
-    },
-  },
-})
+// The landing page stays self-contained (no router/store/admin code) so its
+// first render is not delayed by the rest of the application's bundle.
+if (window.location.pathname === '/') {
+  createRoot(document.getElementById('root')).render(<LandingRoot />)
+} else {
+  // Material Symbols is only used by the catalog/product/admin routes.
+  const icons = document.createElement('link')
+  icons.rel = 'stylesheet'
+  icons.href =
+    'https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block'
+  document.head.appendChild(icons)
 
-const router = createBrowserRouter([
-  {
-    element: <StoreLayout />,
-    children: [
-      { path: '/', element: <StorePage /> },
-      { path: '/p/:slug', element: <ProductPage /> },
-    ],
-  },
-  { path: '/admin/login', element: <LoginPage /> },
-  {
-    path: '/admin',
-    element: <RequireAuth />,
-    children: [
-      {
-        element: <StoreLayout />,
-        children: [
-          { path: 'products/:id/preview', element: <PreviewPage /> },
-          { path: 'templates/:code/demo', element: <TemplateDemoPage /> },
-        ],
-      },
-      {
-        element: <AdminLayout />,
-        children: [
-          { index: true, element: <Navigate to="orders" replace /> },
-          { path: 'orders', element: <OrdersPage /> },
-          { path: 'products', element: <ProductsPage /> },
-          { path: 'products/new', element: <ProductFormPage /> },
-          { path: 'products/:id', element: <ProductFormPage /> },
-          { path: 'categories', element: <CategoriesPage /> },
-          { path: 'stats', element: <StatsPage /> },
-        ],
-      },
-    ],
-  },
-  { path: '*', element: <NotFound /> },
-])
-
-createRoot(document.getElementById('root')).render(
-  <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>
-  </StrictMode>,
-)
-
+  import('./AppRoot.jsx').then(({ default: AppRoot }) => {
+    createRoot(document.getElementById('root')).render(<AppRoot />)
+  })
+}

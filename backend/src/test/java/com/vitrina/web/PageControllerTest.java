@@ -106,6 +106,17 @@ class PageControllerTest {
     }
 
     @Test
+    void shopPage_returnsTheApp_withoutLogin() throws Exception {
+        mockMvc.perform(get("/shop"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_HTML))
+                .andExpect(content().string(containsString("<div id=\"root\"></div>")));
+        mockMvc.perform(get("/shop").param("q", "runner").param("categoryId", "1"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("<div id=\"root\"></div>")));
+    }
+
+    @Test
     void adminPages_returnTheApp_butAdminApiStaysProtected() throws Exception {
         mockMvc.perform(get("/admin/products/5"))
                 .andExpect(status().isOk())

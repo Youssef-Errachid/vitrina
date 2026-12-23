@@ -1,6 +1,6 @@
 import { useDeferredValue, useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { api } from '../lib/api'
 import { pick } from './i18n'
 import StoreHeader from './StoreHeader'
@@ -11,12 +11,39 @@ const GRID_CLASS = 'grid grid-cols-2 gap-5 sm:gap-6 md:grid-cols-3 lg:grid-cols-
 const PILL_FOCUS_CLASS =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-login-accent focus-visible:ring-offset-2 focus-visible:ring-offset-login-surface-container'
 
-// Store at "/": search + category filter (cahier §4.1, wireframe "Store").
+// Store at "/shop": search + category filter (cahier §4.1, wireframe "Store").
+// Filters live in the URL so reloading and shared links keep the same view.
 export default function StorePage() {
   const { lang, t } = useLang()
-  const [search, setSearch] = useState('')
-  const [categoryId, setCategoryId] = useState(null)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const qParam = searchParams.get('q') ?? ''
+  const categoryParam = searchParams.get('categoryId')
+  const parsedCategory = categoryParam ? Number(categoryParam) : null
+  const categoryId = Number.isFinite(parsedCategory) ? parsedCategory : null
+  const [search, setSearch] = useState(qParam)
   const q = useDeferredValue(search.trim())
+
+  const updateParams = (updates) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        for (const [key, value] of Object.entries(updates)) {
+          if (value === null || value === undefined || value === '') next.delete(key)
+          else next.set(key, String(value))
+        }
+        return next
+      },
+      { replace: true },
+    )
+  }
+
+  const setCategoryId = (id) => updateParams({ categoryId: id })
+
+  const onSearchChange = (value) => {
+    // Keep the URL in sync without stripping spaces mid-typing.
+    setSearch(value)
+    updateParams({ q: value })
+  }
 
   const categories = useQuery({ queryKey: ['store-categories'], queryFn: () => api('/public/categories') })
   const products = useQuery({
@@ -41,7 +68,15 @@ export default function StorePage() {
 
   const clearFilters = () => {
     setSearch('')
-    setCategoryId(null)
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        next.delete('q')
+        next.delete('categoryId')
+        return next
+      },
+      { replace: true },
+    )
   }
 
   const count = products.data?.length
@@ -87,7 +122,7 @@ export default function StorePage() {
               id="store-search"
               type="search"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => onSearchChange(e.target.value)}
               placeholder={t('search')}
               className="h-11 w-full rounded-login-full border border-login-muted-taupe bg-login-surface ps-12 pe-4 font-login-body text-login-body-md text-login-espresso placeholder:text-login-warm-chestnut transition-colors duration-login-state-change ease-login-state-change focus:border-login-accent focus:outline-none focus:ring-1 focus:ring-login-accent"
             />
