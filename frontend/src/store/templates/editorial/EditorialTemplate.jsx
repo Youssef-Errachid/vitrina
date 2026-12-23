@@ -210,7 +210,7 @@ function Hero({ layout, main, name, categoryName, summary, price, oldPrice }) {
   if (layout === 'split' || !main) {
     return (
       <header>
-        <StoreHeader className="border-[var(--ed-line)] bg-transparent text-[var(--ed-ink)]" containerClassName="max-w-6xl px-6" />
+        <StoreHeader />
         <div className={`grid md:min-h-[80vh] ${main ? 'md:grid-cols-2' : ''}`}>
           <div className={`flex flex-col justify-center gap-6 px-6 py-14 sm:px-12 lg:px-16 ${main ? '' : 'mx-auto max-w-3xl text-center'}`}>
             {categoryName && <p className="text-xs font-semibold uppercase tracking-[0.3em] text-[var(--accent)]">{categoryName}</p>}
@@ -233,7 +233,7 @@ function Hero({ layout, main, name, categoryName, summary, price, oldPrice }) {
     <header className="relative isolate flex min-h-[88svh] flex-col overflow-hidden text-white">
       <img src={main.url} alt={name} className="absolute inset-0 -z-10 h-full w-full object-cover" />
       <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/80 via-black/25 to-black/40" aria-hidden="true" />
-      <StoreHeader className="border-white/15 bg-transparent text-white" containerClassName="max-w-6xl px-6" />
+      <StoreHeader />
       <div className="mx-auto mt-auto w-full max-w-6xl space-y-6 px-6 pb-14 pt-24 sm:pb-20">
         {categoryName && <p className="text-xs font-semibold uppercase tracking-[0.3em] text-white/80">{categoryName}</p>}
         <h1 className={`${serif} max-w-4xl text-5xl leading-[0.95] sm:text-7xl lg:text-8xl`}>{name}</h1>

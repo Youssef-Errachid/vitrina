@@ -11,16 +11,6 @@ const GRID_CLASS = 'grid grid-cols-2 gap-5 sm:gap-6 md:grid-cols-3 lg:grid-cols-
 const PILL_FOCUS_CLASS =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-login-accent focus-visible:ring-offset-2 focus-visible:ring-offset-login-surface-container'
 
-// StoreHeader is shared with the product templates; these overrides apply on this page only.
-const HEADER_CLASS = [
-  'border-login-outline-variant bg-login-surface-container text-login-espresso',
-  '[&_a]:font-login-headline [&_a]:text-login-title-lg [&_a]:font-semibold',
-  '[&_button]:rounded-login-full [&_button]:px-2.5 [&_button]:py-1 [&_button]:font-login-label [&_button]:transition-colors [&_button]:duration-login-state-change [&_button]:ease-login-state-change',
-  '[&_button[aria-pressed=true]]:bg-login-espresso [&_button[aria-pressed=true]]:text-login-ivory-cream [&_button[aria-pressed=true]]:opacity-100',
-  '[&_button[aria-pressed=false]]:text-login-warm-chestnut [&_button[aria-pressed=false]]:opacity-100 [&_button[aria-pressed=false]:hover]:bg-login-surface-container-high',
-  '[&_button:focus-visible]:outline-none [&_button:focus-visible]:ring-2 [&_button:focus-visible]:ring-login-accent [&_button:focus-visible]:ring-offset-2 [&_button:focus-visible]:ring-offset-login-surface-container',
-].join(' ')
-
 // Store at "/": search + category filter (cahier §4.1, wireframe "Store").
 export default function StorePage() {
   const { lang, t } = useLang()
@@ -58,7 +48,7 @@ export default function StorePage() {
 
   return (
     <div className="min-h-screen bg-login-surface-container font-login-body text-login-espresso">
-      <StoreHeader className={HEADER_CLASS} containerClassName="max-w-6xl" />
+      <StoreHeader />
 
       <main className="mx-auto max-w-6xl px-4 py-8 sm:py-10">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-6">

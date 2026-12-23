@@ -1,21 +1,35 @@
 import { Link } from 'react-router'
+import vitrenaLogo from '../assets/vitrenaLogo.png'
 import { STORE_LANGS } from './i18n'
 import { useLang } from './useLang'
 
-export default function StoreHeader({ className = 'bg-white text-slate-900 border-slate-200', containerClassName = 'max-w-5xl' }) {
+function langButtonClass(active) {
+  return `shrink-0 rounded-login-full border px-login-gutter-md py-login-gutter-sm font-login-label text-login-label-lg transition-colors duration-login-state-change ease-login-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-login-accent ${
+    active
+      ? 'border-login-accent bg-login-roasted-umber text-login-ivory-cream'
+      : 'border-transparent text-login-warm-sand hover:bg-login-roasted-umber hover:text-login-ivory-cream'
+  }`
+}
+
+export default function StoreHeader() {
   const { lang, setLang } = useLang()
   return (
-    <header className={`border-b ${className}`}>
-      <div className={`mx-auto flex items-center justify-between gap-4 px-4 py-3 ${containerClassName}`}>
-        <Link to="/" className="text-lg font-bold tracking-tight">Vitrina</Link>
-        <div className="flex gap-1 text-sm" role="group" aria-label="Language">
+    <header className="sticky top-0 z-30 border-b border-login-warm-chestnut bg-login-espresso text-login-ivory-cream">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-login-gutter-md px-login-gutter-lg md:px-login-page-margin">
+        <Link
+          to="/"
+          className="flex items-center gap-login-gutter-sm rounded-login-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-login-accent"
+        >
+          <img src={vitrenaLogo} alt="Vitrina" className="h-8 w-auto mix-blend-screen" />
+        </Link>
+        <div className="flex items-center gap-login-gutter-xs" role="group" aria-label="Language">
           {STORE_LANGS.map((l) => (
             <button
               key={l.code}
               type="button"
               onClick={() => setLang(l.code)}
               aria-pressed={lang === l.code}
-              className={`rounded-md px-2 py-1 font-medium ${lang === l.code ? 'bg-current/10' : 'opacity-60 hover:opacity-100'}`}
+              className={langButtonClass(lang === l.code)}
             >
               {l.code.toUpperCase()}
             </button>
@@ -25,4 +39,3 @@ export default function StoreHeader({ className = 'bg-white text-slate-900 borde
     </header>
   )
 }
-
