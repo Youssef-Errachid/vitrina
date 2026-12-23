@@ -2,13 +2,13 @@ import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowRight, Languages, Menu, X } from 'lucide-react'
 import vitrenaLogo from '../../assets/landing/vitrenaLogo.webp'
-import { STORE_LANGS } from '../../store/i18n'
+import { LANDING_LANGS } from '../lang'
 import { useLang } from '../../store/useLang'
 import { useLandingContent } from '../content'
 import PillLink from '../components/PillLink'
 
 const NAV_CLASS =
-  'rounded-login-full px-login-gutter-md py-2 font-login-label text-login-label-sm uppercase tracking-[0.08em] text-login-warm-sand/90 transition-colors duration-login-state-change ease-login-state-change hover:bg-login-roasted-umber hover:text-login-ivory-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-login-accent'
+  'whitespace-nowrap rounded-login-full px-login-gutter-md py-2 font-login-label text-login-label-sm uppercase tracking-[0.08em] text-login-warm-sand/90 transition-colors duration-login-state-change ease-login-state-change hover:bg-login-roasted-umber hover:text-login-ivory-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-login-accent'
 
 function navLinks(content, t) {
   return [
@@ -51,7 +51,7 @@ function LanguageSwitcher({ content, t }) {
       >
         <Languages size={13} aria-hidden="true" />
       </span>
-      {STORE_LANGS.map((l) => {
+      {LANDING_LANGS.map((l) => {
         const active = lang === l.code
         return (
           <button
@@ -225,7 +225,7 @@ export default function LandingHeader({ menuOpen, onOpenMenu, onCloseMenu }) {
               to="/shop"
               arrow
               magnetic
-              className="hidden !px-login-gutter-md !py-2 shadow-md shadow-black/10 lg:inline-flex"
+              className="hidden !px-login-gutter-md !py-2 shadow-md shadow-black/10 lg:inline-flex lg:whitespace-nowrap"
             >
               {t(content.header.shop)}
             </PillLink>

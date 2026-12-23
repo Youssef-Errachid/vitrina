@@ -10,13 +10,15 @@ function isRtl(root) {
   return getComputedStyle(root).direction === 'rtl' || document.documentElement.dir === 'rtl'
 }
 
-
 export default function LandingMotionRunner(props) {
   useLandingMotion(props.rootRef, props)
   return null
 }
 
-function useLandingMotion(rootRef, { api, menuOpen = false, productsReady = false, lang = 'en' } = {}) {
+function useLandingMotion(
+  rootRef,
+  { api, menuOpen = false, productsReady = false, sectionsReady = false, lang = 'en' } = {},
+) {
   const { gsap, ScrollTrigger, SplitText, Lenis } = api
   const menuOpenRef = useRef(menuOpen)
   const lenisRef = useRef(null)
@@ -113,8 +115,8 @@ function useLandingMotion(rootRef, { api, menuOpen = false, productsReady = fals
     return () => cancelAnimationFrame(frame)
   }, [menuOpen])
 
-  // Intro, hero scroll effects and header behavior. Below-the-fold choreography
-  // is attached only when that section approaches the viewport.
+  // Hero intro, hero parallax and header behavior. The below-the-fold
+  // choreography lives in its own effect so it can attach after its chunk mounts.
   useEffect(() => {
     const root = rootRef.current
     if (!root) return
@@ -122,9 +124,230 @@ function useLandingMotion(rootRef, { api, menuOpen = false, productsReady = fals
     const ctx = gsap.context(() => {})
     const splits = []
     const cleanups = []
+    let cancelled = false
+
+    const createSplit = (element, makeTween) => {
+      if (!element) return null
+      const split = SplitText.create(element, {
+        type: 'lines',
+        mask: 'lines',
+        onSplit(self) {
+          return makeTween(self.lines)
+        },
+      })
+      splits.push(split)
+      return split
+    }
+
+    const setupHeader = () => {
+      const heroSection = q('[data-anim="hero-section"]')[0]
+      const header = q('[data-anim="header"]')[0]
+      if (!header) return
+      let compact = false
+      let hidden = false
+      let lastY = 0
+      const showHeader = () => {
+        if (!hidden) return
+        hidden = false
+        gsap.to(header, { yPercent: 0, duration: 0.35, ease: 'power2.out', overwrite: 'auto' })
+      }
+      ScrollTrigger.create({
+        start: 0,
+        end: 'max',
+        onUpdate: (self) => {
+          const y = self.scroll()
+          const threshold = Math.max(220, (heroSection?.offsetHeight ?? window.innerHeight) - 80)
+          const nextCompact = y > threshold
+          if (nextCompact !== compact) {
+            compact = nextCompact
+            header.dataset.compact = compact ? 'true' : 'false'
+            gsap.to(header, {
+              height: compact ? 56 : 64,
+              duration: 0.3,
+              ease: 'power2.out',
+              overwrite: 'auto',
+            })
+          }
+          if (menuOpenRef.current) {
+            showHeader()
+            lastY = y
+            return
+          }
+          if (y < 120) {
+            showHeader()
+          } else if (self.direction === 1 && y > lastY + 8 && y > 180 && !hidden) {
+            hidden = true
+            gsap.to(header, { yPercent: -110, duration: 0.4, ease: 'power2.inOut', overwrite: 'auto' })
+          } else if (self.direction === -1 && y < lastY - 8 && hidden) {
+            showHeader()
+          }
+          lastY = y
+        },
+      })
+      cleanups.push(() => {
+        gsap.killTweensOf(header)
+        gsap.set(header, { clearProps: 'transform,height' })
+        header.removeAttribute('data-compact')
+      })
+
+      // Magnetic hover on primary pills (fine pointers only, max 6px).
+      if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+        q('[data-magnetic]').forEach((el) => {
+          const xTo = gsap.quickTo(el, 'x', { duration: 0.45, ease: 'power3.out' })
+          const yTo = gsap.quickTo(el, 'y', { duration: 0.45, ease: 'power3.out' })
+          const onMove = (event) => {
+            const rect = el.getBoundingClientRect()
+            const relX = event.clientX - (rect.left + rect.width / 2)
+            const relY = event.clientY - (rect.top + rect.height / 2)
+            xTo(gsap.utils.clamp(-6, 6, relX * 0.18))
+            yTo(gsap.utils.clamp(-6, 6, relY * 0.32))
+          }
+          const onLeave = () => {
+            xTo(0)
+            yTo(0)
+          }
+          el.addEventListener('pointermove', onMove)
+          el.addEventListener('pointerleave', onLeave)
+          cleanups.push(() => {
+            el.removeEventListener('pointermove', onMove)
+            el.removeEventListener('pointerleave', onLeave)
+          })
+        })
+      }
+    }
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    if (reducedMotion) {
+      ctx.add(() => {
+        const heroItems = q(
+          '[data-anim="hero-eyebrow"], [data-anim="hero-title"], [data-anim="hero-description"], [data-anim="hero-actions"], [data-anim="hero-stat"], [data-anim="hero-caption"]',
+        )
+        if (heroItems.length) {
+          gsap.from(heroItems, {
+            opacity: 0,
+            duration: 0.35,
+            stagger: 0.04,
+            ease: 'power1.out',
+            clearProps: 'opacity',
+          })
+        }
+        const heroFrame = q('[data-anim="hero-image-frame"]')[0]
+        if (heroFrame) {
+          gsap.from(heroFrame, {
+            opacity: 0,
+            duration: 0.45,
+            ease: 'power1.out',
+            clearProps: 'opacity',
+          })
+        }
+      })
+    } else {
+      const run = async () => {
+        // Hero title: masked line-by-line rise.
+        ctx.add(() => {
+          const heroTitle = q('[data-anim="hero-title"]')[0]
+          createSplit(heroTitle, (lines) =>
+            gsap.from(lines, {
+              yPercent: 112,
+              duration: 1.05,
+              stagger: 0.08,
+              ease: 'power4.out',
+              delay: 0.05,
+            }),
+          )
+        })
+        await nextTask()
+        if (cancelled) return
+
+        // Hero intro (~1.6s): copy, stats, image reveal and caption.
+        ctx.add(() => {
+          const intro = gsap.timeline({ defaults: { ease: 'power3.out' } })
+          const eyebrow = q('[data-anim="hero-eyebrow"]')
+          const description = q('[data-anim="hero-description"]')
+          const actions = q('[data-anim="hero-actions"]')
+          const divider = q('[data-anim="hero-divider"]')
+          const imageFrame = q('[data-anim="hero-image-frame"]')
+          const image = q('[data-anim="hero-image"]')
+          const stats = q('[data-anim="hero-stat"]')
+          const caption = q('[data-anim="hero-caption"]')
+          if (eyebrow.length) intro.from(eyebrow, { y: 12, autoAlpha: 0, duration: 0.5 }, 0)
+          if (description.length) intro.from(description, { y: 16, autoAlpha: 0, duration: 0.6 }, 0.35)
+          if (actions.length) intro.from(actions, { y: 16, autoAlpha: 0, duration: 0.6 }, 0.5)
+          if (divider.length) {
+            intro.fromTo(
+              divider,
+              { scaleX: 0, transformOrigin: isRtl(root) ? 'right center' : 'left center' },
+              { scaleX: 1, duration: 0.65, ease: 'power2.inOut' },
+              0.55,
+            )
+          }
+          if (imageFrame.length) {
+            intro.fromTo(
+              imageFrame,
+              { clipPath: 'inset(100% 0% 0% 0%)' },
+              { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.82, ease: 'power3.out' },
+              0.08,
+            )
+          }
+          if (image.length) intro.from(image, { scale: 1.2, duration: 0.95, ease: 'power3.out' }, 0.08)
+          if (stats.length) intro.from(stats, { y: 14, autoAlpha: 0, duration: 0.55, stagger: 0.09 }, 0.72)
+          if (caption.length) intro.from(caption, { y: 18, autoAlpha: 0, duration: 0.6 }, 0.68)
+        })
+        await nextTask()
+        if (cancelled) return
+
+        // Hero parallax: image drifts -8% while the copy fades back.
+        ctx.add(() => {
+          const heroSection = q('[data-anim="hero-section"]')[0]
+          const image = q('[data-anim="hero-image"]')
+          const heroCopy = q('[data-anim="hero-copy"]')[0]
+          if (heroSection && image.length) {
+            gsap.to(image, {
+              yPercent: -8,
+              ease: 'none',
+              scrollTrigger: { trigger: heroSection, start: 'top top', end: 'bottom top', scrub: true },
+            })
+          }
+          if (heroSection && heroCopy) {
+            gsap.to(heroCopy, {
+              opacity: 0.35,
+              ease: 'none',
+              scrollTrigger: { trigger: heroSection, start: 'top top', end: 'bottom top', scrub: true },
+            })
+          }
+        })
+        await nextTask()
+        if (cancelled) return
+
+        ctx.add(setupHeader)
+      }
+      run()
+    }
+
+    return () => {
+      cancelled = true
+      cleanups.forEach((fn) => fn())
+      ctx.revert()
+      splits.forEach((split) => {
+        split.kill()
+        split.revert()
+      })
+    }
+  }, [rootRef, lang, gsap, ScrollTrigger, SplitText])
+
+  // Below-the-fold headings, craft photos/features and closing banner.
+  // Runs once the lazily mounted sections are in the DOM.
+  useEffect(() => {
+    const root = rootRef.current
+    if (!root || !sectionsReady) return
+    const q = (selector) => Array.from(root.querySelectorAll(selector))
+    const ctx = gsap.context(() => {})
+    const splits = []
     const timers = new Set()
     let cancelled = false
     let observer = null
+    let refreshFrame = 0
 
     const schedule = (fn) => {
       const id = setTimeout(() => {
@@ -229,109 +452,11 @@ function useLandingMotion(rootRef, { api, menuOpen = false, productsReady = fals
       )
     }
 
-    const setupHeader = () => {
-      const heroSection = q('[data-anim="hero-section"]')[0]
-      const header = q('[data-anim="header"]')[0]
-      if (!header) return
-      let compact = false
-      let hidden = false
-      let lastY = 0
-      const showHeader = () => {
-        if (!hidden) return
-        hidden = false
-        gsap.to(header, { yPercent: 0, duration: 0.35, ease: 'power2.out', overwrite: 'auto' })
-      }
-      ScrollTrigger.create({
-        start: 0,
-        end: 'max',
-        onUpdate: (self) => {
-          const y = self.scroll()
-          const threshold = Math.max(220, (heroSection?.offsetHeight ?? window.innerHeight) - 80)
-          const nextCompact = y > threshold
-          if (nextCompact !== compact) {
-            compact = nextCompact
-            header.dataset.compact = compact ? 'true' : 'false'
-            gsap.to(header, {
-              height: compact ? 56 : 64,
-              duration: 0.3,
-              ease: 'power2.out',
-              overwrite: 'auto',
-            })
-          }
-          if (menuOpenRef.current) {
-            showHeader()
-            lastY = y
-            return
-          }
-          if (y < 120) {
-            showHeader()
-          } else if (self.direction === 1 && y > lastY + 8 && y > 180 && !hidden) {
-            hidden = true
-            gsap.to(header, { yPercent: -110, duration: 0.4, ease: 'power2.inOut', overwrite: 'auto' })
-          } else if (self.direction === -1 && y < lastY - 8 && hidden) {
-            showHeader()
-          }
-          lastY = y
-        },
-      })
-      cleanups.push(() => {
-        gsap.killTweensOf(header)
-        gsap.set(header, { clearProps: 'transform,height' })
-        header.removeAttribute('data-compact')
-      })
-
-      // Magnetic hover on primary pills (fine pointers only, max 6px).
-      if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
-        q('[data-magnetic]').forEach((el) => {
-          const xTo = gsap.quickTo(el, 'x', { duration: 0.45, ease: 'power3.out' })
-          const yTo = gsap.quickTo(el, 'y', { duration: 0.45, ease: 'power3.out' })
-          const onMove = (event) => {
-            const rect = el.getBoundingClientRect()
-            const relX = event.clientX - (rect.left + rect.width / 2)
-            const relY = event.clientY - (rect.top + rect.height / 2)
-            xTo(gsap.utils.clamp(-6, 6, relX * 0.18))
-            yTo(gsap.utils.clamp(-6, 6, relY * 0.32))
-          }
-          const onLeave = () => {
-            xTo(0)
-            yTo(0)
-          }
-          el.addEventListener('pointermove', onMove)
-          el.addEventListener('pointerleave', onLeave)
-          cleanups.push(() => {
-            el.removeEventListener('pointermove', onMove)
-            el.removeEventListener('pointerleave', onLeave)
-          })
-        })
-      }
-    }
-
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
     if (reducedMotion) {
       // Reduced motion: fade only, no transforms, no SplitText, no parallax.
       ctx.add(() => {
-        const heroItems = q(
-          '[data-anim="hero-eyebrow"], [data-anim="hero-title"], [data-anim="hero-description"], [data-anim="hero-actions"], [data-anim="hero-stat"], [data-anim="hero-caption"]',
-        )
-        if (heroItems.length) {
-          gsap.from(heroItems, {
-            opacity: 0,
-            duration: 0.35,
-            stagger: 0.04,
-            ease: 'power1.out',
-            clearProps: 'opacity',
-          })
-        }
-        const heroFrame = q('[data-anim="hero-image-frame"]')[0]
-        if (heroFrame) {
-          gsap.from(heroFrame, {
-            opacity: 0,
-            duration: 0.45,
-            ease: 'power1.out',
-            clearProps: 'opacity',
-          })
-        }
         const fadeOnScroll = (selector) => {
           q(selector).forEach((el) => {
             gsap.from(el, {
@@ -396,102 +521,25 @@ function useLandingMotion(rootRef, { api, menuOpen = false, productsReady = fals
         { rootMargin: '0px 0px 0px 0px' },
       )
       lazySetups.forEach((_, element) => observer.observe(element))
-
-      let intro = null
-      const run = async () => {
-        // Hero title: masked line-by-line rise.
-        ctx.add(() => {
-          const heroTitle = q('[data-anim="hero-title"]')[0]
-          createSplit(heroTitle, (lines) =>
-            gsap.from(lines, {
-              yPercent: 112,
-              duration: 1.05,
-              stagger: 0.08,
-              ease: 'power4.out',
-              delay: 0.05,
-            }),
-          )
-        })
-        await nextTask()
-        if (cancelled) return
-
-        // Hero intro (~1.6s): copy, stats, image reveal and caption.
-        ctx.add(() => {
-          intro = gsap.timeline({ defaults: { ease: 'power3.out' } })
-          const eyebrow = q('[data-anim="hero-eyebrow"]')
-          const description = q('[data-anim="hero-description"]')
-          const actions = q('[data-anim="hero-actions"]')
-          const divider = q('[data-anim="hero-divider"]')
-          const imageFrame = q('[data-anim="hero-image-frame"]')
-          const image = q('[data-anim="hero-image"]')
-          const stats = q('[data-anim="hero-stat"]')
-          const caption = q('[data-anim="hero-caption"]')
-          if (eyebrow.length) intro.from(eyebrow, { y: 12, autoAlpha: 0, duration: 0.5 }, 0)
-          if (description.length) intro.from(description, { y: 16, autoAlpha: 0, duration: 0.6 }, 0.35)
-          if (actions.length) intro.from(actions, { y: 16, autoAlpha: 0, duration: 0.6 }, 0.5)
-          if (divider.length) {
-            intro.fromTo(
-              divider,
-              { scaleX: 0, transformOrigin: isRtl(root) ? 'right center' : 'left center' },
-              { scaleX: 1, duration: 0.65, ease: 'power2.inOut' },
-              0.55,
-            )
-          }
-          if (imageFrame.length) {
-            intro.fromTo(
-              imageFrame,
-              { clipPath: 'inset(100% 0% 0% 0%)' },
-              { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.82, ease: 'power3.out' },
-              0.08,
-            )
-          }
-          if (image.length) intro.from(image, { scale: 1.2, duration: 0.95, ease: 'power3.out' }, 0.08)
-          if (stats.length) intro.from(stats, { y: 14, autoAlpha: 0, duration: 0.55, stagger: 0.09 }, 0.72)
-          if (caption.length) intro.from(caption, { y: 18, autoAlpha: 0, duration: 0.6 }, 0.68)
-        })
-        await nextTask()
-        if (cancelled) return
-
-        // Hero parallax: image drifts -8% while the copy fades back.
-        ctx.add(() => {
-          const heroSection = q('[data-anim="hero-section"]')[0]
-          const image = q('[data-anim="hero-image"]')
-          const heroCopy = q('[data-anim="hero-copy"]')[0]
-          if (heroSection && image.length) {
-            gsap.to(image, {
-              yPercent: -8,
-              ease: 'none',
-              scrollTrigger: { trigger: heroSection, start: 'top top', end: 'bottom top', scrub: true },
-            })
-          }
-          if (heroSection && heroCopy) {
-            gsap.to(heroCopy, {
-              opacity: 0.35,
-              ease: 'none',
-              scrollTrigger: { trigger: heroSection, start: 'top top', end: 'bottom top', scrub: true },
-            })
-          }
-        })
-        await nextTask()
-        if (cancelled) return
-
-        ctx.add(setupHeader)
-      }
-      run()
     }
+
+    // The new sections change page height; recalculate trigger positions.
+    refreshFrame = requestAnimationFrame(() => {
+      if (!cancelled) ScrollTrigger.refresh()
+    })
 
     return () => {
       cancelled = true
+      cancelAnimationFrame(refreshFrame)
       timers.forEach((id) => clearTimeout(id))
       observer?.disconnect()
-      cleanups.forEach((fn) => fn())
       ctx.revert()
       splits.forEach((split) => {
         split.kill()
         split.revert()
       })
     }
-  }, [rootRef, lang, gsap, ScrollTrigger, SplitText])
+  }, [rootRef, sectionsReady, lang, gsap, ScrollTrigger, SplitText])
 
   // Stagger product cards once the real products have loaded, then refresh ScrollTrigger.
   useGSAP(

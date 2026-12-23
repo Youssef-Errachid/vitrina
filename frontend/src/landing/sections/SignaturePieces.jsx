@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../../lib/api'
-import { pick } from '../../store/i18n'
+import { pick } from '../lang'
 import { useLang } from '../../store/useLang'
 import { useLandingContent } from '../content'
 import Marquee from '../components/Marquee'

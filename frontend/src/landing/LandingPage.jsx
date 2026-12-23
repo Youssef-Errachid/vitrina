@@ -2,30 +2,30 @@ import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { useLandingContent } from './content'
 import LandingHeader from './sections/LandingHeader'
 import Hero from './sections/Hero'
-import SignaturePieces from './sections/SignaturePieces'
-import Craft from './sections/Craft'
-import ClosingBanner from './sections/ClosingBanner'
 import LandingFooter from './sections/LandingFooter'
 
 const LandingMotion = lazy(() => import('./LandingMotion'))
+const LandingBelowFold = lazy(() => import('./sections/LandingBelowFold'))
 
 export default function LandingPage() {
   const rootRef = useRef(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [productsReady, setProductsReady] = useState(false)
-  const [motionReady, setMotionReady] = useState(false)
+  const [sectionsReady, setSectionsReady] = useState(false)
+  const [afterPaint, setAfterPaint] = useState(false)
   const { content, t, lang } = useLandingContent()
 
   const openMenu = useCallback(() => setMenuOpen(true), [])
   const closeMenu = useCallback(() => setMenuOpen(false), [])
   const onProductsReady = useCallback(() => setProductsReady(true), [])
+  const onSectionsReady = useCallback(() => setSectionsReady(true), [])
 
-  // Mount the GSAP/Lenis layer one frame after the first paint so motion
-  // setup and its chunk never block the initial content from appearing.
+  // Mount the motion layer and below-the-fold sections one frame after the
+  // first paint so their chunks never block the initial content from appearing.
   useEffect(() => {
     let second = 0
     const first = requestAnimationFrame(() => {
-      second = requestAnimationFrame(() => setMotionReady(true))
+      second = requestAnimationFrame(() => setAfterPaint(true))
     })
     return () => {
       cancelAnimationFrame(first)
@@ -70,9 +70,15 @@ export default function LandingPage() {
         {t(content.skipToContent)}
       </a>
 
-      {motionReady && (
+      {afterPaint && (
         <Suspense fallback={null}>
-          <LandingMotion rootRef={rootRef} menuOpen={menuOpen} productsReady={productsReady} lang={lang} />
+          <LandingMotion
+            rootRef={rootRef}
+            menuOpen={menuOpen}
+            productsReady={productsReady}
+            sectionsReady={sectionsReady}
+            lang={lang}
+          />
         </Suspense>
       )}
 
@@ -80,9 +86,11 @@ export default function LandingPage() {
 
       <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
         <Hero />
-        <SignaturePieces onReady={onProductsReady} />
-        <Craft />
-        <ClosingBanner />
+        {afterPaint && (
+          <Suspense fallback={null}>
+            <LandingBelowFold onReady={onProductsReady} onMounted={onSectionsReady} />
+          </Suspense>
+        )}
       </main>
 
       <LandingFooter />
