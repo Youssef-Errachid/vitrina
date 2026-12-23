@@ -1,7 +1,8 @@
 import { useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import { api } from '../lib/api'
+import NotFound from '../notfound/NotFound'
 import ProductView from './ProductView'
 import StoreHeader from './StoreHeader'
 import { useLang } from './useLang'
@@ -28,18 +29,13 @@ export default function ProductPage() {
 
   if (product.data) return <ProductView product={product.data} />
 
+  if (!product.isPending) return <NotFound variant="product" />
+
   return (
     <div className="min-h-screen bg-white text-slate-900">
       <StoreHeader />
       <div className="px-4 py-16 text-center">
-        {product.isPending ? (
-          <p className="text-slate-500">{t('loading')}</p>
-        ) : (
-          <>
-            <p className="text-lg font-medium">{t('notFound')}</p>
-            <Link to="/shop" className="mt-4 inline-block underline">{t('explore')}</Link>
-          </>
-        )}
+        <p className="text-slate-500">{t('loading')}</p>
       </div>
     </div>
   )
