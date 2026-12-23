@@ -51,14 +51,28 @@ export function Loading() {
   return <p className="py-8 text-center text-sm text-slate-500">Loading…</p>
 }
 
-export function PageHeader({ title, children }) {
+export function PageHeader({ title, description, children, className = '' }) {
   return (
-    <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-xl font-semibold text-slate-900">{title}</h1>
-      <div className="flex flex-wrap gap-2">{children}</div>
-    </div>
+    <section
+      className={`flex flex-col justify-between gap-login-gutter-md border-b border-login-outline-variant pb-login-gutter-md sm:flex-row sm:items-end ${className}`}
+    >
+      <div className="flex flex-col gap-login-gutter-xs">
+        <h1 className="font-login-headline text-login-headline-lg text-login-on-surface">{title}</h1>
+        {description && (
+          <p className="font-login-body text-login-body-md text-login-on-surface-variant">
+            {description}
+          </p>
+        )}
+      </div>
+      {children && (
+        <div className="flex flex-wrap items-center gap-login-gutter-md">{children}</div>
+      )}
+    </section>
   )
 }
+
+export const headerSelectClass =
+  'login-select cursor-pointer rounded-login-full border border-login-outline-variant bg-login-surface px-login-gutter-md py-login-gutter-sm pr-login-gutter-xl font-login-label text-login-label-lg text-login-on-surface transition-colors duration-login-state-change ease-login-state-change focus:border-login-accent focus:outline-none focus:ring-1 focus:ring-login-accent'
 
 export function Card({ className = '', children }) {
   return <div className={`rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200 ${className}`}>{children}</div>

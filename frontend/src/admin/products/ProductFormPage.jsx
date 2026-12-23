@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { api } from '../../lib/api'
 import { hasTemplate } from '../../store/templates/registry'
-import { ErrorMessage } from '../ui'
+import { ErrorMessage, PageHeader } from '../ui'
 import MediaManager from './MediaManager'
 import ProductEditor from './ProductEditor'
 import PublishStep from './PublishStep'
@@ -109,44 +109,38 @@ export default function ProductFormPage() {
 
   return (
     <div className="flex flex-col gap-login-gutter-lg">
-      <section className="flex flex-col justify-between gap-login-gutter-md border-b border-login-outline-variant pb-login-gutter-md sm:flex-row sm:items-end">
-        <div className="flex flex-col gap-login-gutter-xs">
-          <h1 className="font-login-headline text-login-headline-lg text-login-on-surface">
-            {id ? 'Edit product' : 'New product'}
-          </h1>
-          <p className="font-login-body text-login-body-md text-login-on-surface-variant">
-            {id
-              ? 'Update your product listing; switching template keeps all product data.'
-              : 'Select a storefront layout and configure your product listing step by step.'}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-login-gutter-md">
-          <Link
-            to="/admin/products"
-            className={OUTLINED_PILL_CLASS}
-            onClick={(e) => dirty && !confirm('Leave without saving your changes?') && e.preventDefault()}
+      <PageHeader
+        title={id ? 'Edit product' : 'New product'}
+        description={
+          id
+            ? 'Update your product listing; switching template keeps all product data.'
+            : 'Select a storefront layout and configure your product listing step by step.'
+        }
+      >
+        <Link
+          to="/admin/products"
+          className={OUTLINED_PILL_CLASS}
+          onClick={(e) => dirty && !confirm('Leave without saving your changes?') && e.preventDefault()}
+        >
+          <span className="material-symbols-outlined text-login-title-lg" aria-hidden="true">
+            arrow_back
+          </span>
+          <span>All products</span>
+        </Link>
+        {id && product.data && (
+          <button
+            type="button"
+            onClick={deleteProduct}
+            disabled={remove.isPending || switchTemplate.isPending}
+            className={DANGER_PILL_CLASS}
           >
             <span className="material-symbols-outlined text-login-title-lg" aria-hidden="true">
-              arrow_back
+              delete
             </span>
-            <span>All products</span>
-          </Link>
-          {id && product.data && (
-            <button
-              type="button"
-              onClick={deleteProduct}
-              disabled={remove.isPending || switchTemplate.isPending}
-              className={DANGER_PILL_CLASS}
-            >
-              <span className="material-symbols-outlined text-login-title-lg" aria-hidden="true">
-                delete
-              </span>
-              <span>{remove.isPending ? 'Deleting…' : 'Delete product'}</span>
-            </button>
-          )}
-        </div>
-      </section>
+            <span>{remove.isPending ? 'Deleting…' : 'Delete product'}</span>
+          </button>
+        )}
+      </PageHeader>
 
       <ErrorMessage error={error} className={ERROR_CLASS} />
       <ErrorMessage error={remove.error} className={ERROR_CLASS} />

@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { api } from '../../lib/api'
 import { formatMAD } from '../../lib/format'
 import { displayName } from '../../lib/langs'
-import { ErrorMessage } from '../ui'
+import { ErrorMessage, PageHeader } from '../ui'
 
 const BADGE_CLASS =
   'inline-flex items-center rounded-login-full border px-login-gutter-sm py-0.5 font-login-mono text-login-mono-sm'
@@ -19,23 +19,17 @@ export default function ProductsPage() {
 
   return (
     <div className="flex flex-col gap-login-gutter-lg">
-      <section className="flex flex-col justify-between gap-login-gutter-md border-b border-login-outline-variant pb-login-gutter-md sm:flex-row sm:items-end">
-        <div className="flex flex-col gap-login-gutter-xs">
-          <h1 className="font-login-headline text-login-headline-lg text-login-on-surface">Products</h1>
-          <p className="font-login-body text-login-body-md text-login-on-surface-variant">
-            Curate your storefront catalog, pricing and templates.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-login-gutter-md">
-          {count !== undefined && (
-            <span className="font-login-mono text-login-mono-sm text-login-warm-chestnut tabular-nums">
-              {count} {count === 1 ? 'product' : 'products'}
-            </span>
-          )}
-          <NewProductButton />
-        </div>
-      </section>
+      <PageHeader
+        title="Products"
+        description="Curate your storefront catalog, pricing and templates."
+      >
+        {count !== undefined && (
+          <span className="font-login-mono text-login-mono-sm text-login-warm-chestnut tabular-nums">
+            {count} {count === 1 ? 'product' : 'products'}
+          </span>
+        )}
+        <NewProductButton />
+      </PageHeader>
 
       <ErrorMessage
         error={products.error}

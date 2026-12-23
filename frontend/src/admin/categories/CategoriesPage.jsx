@@ -34,7 +34,11 @@ export default function CategoriesPage() {
 
   return (
     <>
-      <PageHeader title="Categories" />
+      <PageHeader
+        title="Categories"
+        description="Group your products into categories shown across your storefront."
+        className="mb-6"
+      />
 
       <Card className="mb-6">
         <form
