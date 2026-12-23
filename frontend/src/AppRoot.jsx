@@ -24,10 +24,15 @@ const queryClient = new QueryClient({
 })
 
 const router = createBrowserRouter([
+  // Initial loads of "/" use the self-contained landing entry in main.jsx.
+  // This route keeps client-side links to "/" working from the rest of the app.
+  {
+    path: '/',
+    lazy: loadComponent(() => import('./landing/LandingRoot.jsx')),
+  },
   {
     element: <StoreLayout />,
     children: [
-      { path: '/', element: <Navigate to="/shop" replace /> },
       { path: '/shop', lazy: loadComponent(() => import('./store/StorePage.jsx')) },
       { path: '/p/:slug', lazy: loadComponent(() => import('./store/ProductPage.jsx')) },
       {

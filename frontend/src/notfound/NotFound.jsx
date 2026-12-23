@@ -124,22 +124,22 @@ export default function NotFound({ variant = 'page' }) {
         </Link>
       ) : (
         <>
-          <a
-            href="/"
+          <Link
+            to="/"
             data-nf="primary"
             data-magnetic
             className={`inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-login-full bg-login-espresso px-6 py-2.5 font-login-label text-login-label-lg text-login-ivory-cream transition-colors duration-login-state-change ease-login-state-change hover:bg-login-primary-container focus-visible:ring-offset-login-surface-container sm:w-auto ${FOCUS_RING}`}
           >
             <Home size={16} aria-hidden="true" />
             <span>{t('backHome')}</span>
-          </a>
-          <a
-            href="/shop"
+          </Link>
+          <Link
+            to="/shop"
             className={`inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-login-full border border-login-outline bg-login-surface px-6 py-2.5 font-login-label text-login-label-lg text-login-espresso transition-colors duration-login-state-change ease-login-state-change hover:bg-login-surface-container-high focus-visible:ring-offset-login-surface-container sm:w-auto ${FOCUS_RING}`}
           >
             <Store size={16} aria-hidden="true" />
             <span>{t('browseCatalog')}</span>
-          </a>
+          </Link>
           {canGoBack && (
             <button
               type="button"
