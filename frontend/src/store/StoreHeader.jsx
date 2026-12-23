@@ -4,10 +4,10 @@ import { STORE_LANGS } from './i18n'
 import { useLang } from './useLang'
 
 function langButtonClass(active) {
-  return `shrink-0 rounded-login-full border px-login-gutter-md py-login-gutter-sm font-login-label text-login-label-lg transition-colors duration-login-state-change ease-login-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-login-accent ${
+  return `inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-login-full px-3 py-1.5 font-login-label text-login-label-lg transition-all duration-login-state-change ease-login-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-login-accent focus-visible:ring-offset-2 focus-visible:ring-offset-login-espresso ${
     active
-      ? 'border-login-accent bg-login-roasted-umber text-login-ivory-cream'
-      : 'border-transparent text-login-warm-sand hover:bg-login-roasted-umber hover:text-login-ivory-cream'
+      ? 'bg-login-warm-sand text-login-espresso shadow-sm ring-1 ring-login-accent'
+      : 'text-login-warm-sand hover:bg-login-roasted-umber hover:text-login-ivory-cream'
   }`
 }
 
@@ -22,18 +22,39 @@ export default function StoreHeader() {
         >
           <img src={vitrenaLogo} alt="Vitrina" className="h-8 w-auto mix-blend-screen" />
         </Link>
-        <div className="flex items-center gap-login-gutter-xs" role="group" aria-label="Language">
-          {STORE_LANGS.map((l) => (
-            <button
-              key={l.code}
-              type="button"
-              onClick={() => setLang(l.code)}
-              aria-pressed={lang === l.code}
-              className={langButtonClass(lang === l.code)}
-            >
-              {l.code.toUpperCase()}
-            </button>
-          ))}
+
+        <div
+          className="inline-flex items-center gap-1 rounded-login-full border border-login-warm-chestnut bg-login-espresso/70 p-1 shadow-sm"
+          role="group"
+          aria-label="Select language"
+        >
+          <span
+            className="hidden h-7 w-7 place-items-center rounded-login-full bg-login-roasted-umber text-login-warm-sand sm:grid"
+            aria-hidden="true"
+          >
+            <span className="material-symbols-outlined text-login-body-lg">language</span>
+          </span>
+          {STORE_LANGS.map((l) => {
+            const active = lang === l.code
+            return (
+              <button
+                key={l.code}
+                type="button"
+                onClick={() => setLang(l.code)}
+                aria-pressed={active}
+                aria-label={`Switch language to ${l.label}`}
+                title={l.label}
+                className={langButtonClass(active)}
+              >
+                <span className="font-login-mono text-login-mono-sm font-semibold tracking-[0.08em]">
+                  {l.code.toUpperCase()}
+                </span>
+                <span className="hidden sm:inline" dir={l.dir}>
+                  {l.label}
+                </span>
+              </button>
+            )
+          })}
         </div>
       </div>
     </header>
