@@ -1,5 +1,5 @@
 import { ArrowUpRight } from 'lucide-react'
-import { pick } from '../../store/i18n'
+import { pick } from '../lang'
 import { useLang } from '../../store/useLang'
 
 export default function ProductTeaserCard({ product, categoryName }) {

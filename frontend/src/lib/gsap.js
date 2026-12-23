@@ -20,12 +20,15 @@ export function loadGsapMotion() {
 
     const { SplitText } = await import('gsap/SplitText.js')
     await nextTask()
-    // Register both plugins once for every landing-page mount.
-    gsap.registerPlugin(ScrollTrigger, SplitText)
+
+    const { DrawSVGPlugin } = await import('gsap/DrawSVGPlugin.js')
+    await nextTask()
+    // Register all free plugins once for the pages that use GSAP.
+    gsap.registerPlugin(ScrollTrigger, SplitText, DrawSVGPlugin)
 
     const { default: Lenis } = await import('lenis')
 
-    return { gsap, ScrollTrigger, SplitText, Lenis }
+    return { gsap, ScrollTrigger, SplitText, DrawSVGPlugin, Lenis }
   })()
 
   return loaderPromise

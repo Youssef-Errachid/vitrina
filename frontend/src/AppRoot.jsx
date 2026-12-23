@@ -8,6 +8,11 @@ const loadComponent = (loader) => async () => {
   return { Component: module.default }
 }
 
+const loadNamed = (loader, name) => async () => {
+  const module = await loader()
+  return { Component: module[name] }
+}
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -19,12 +24,21 @@ const queryClient = new QueryClient({
 })
 
 const router = createBrowserRouter([
+  // Initial loads of "/" use the self-contained landing entry in main.jsx.
+  // This route keeps client-side links to "/" working from the rest of the app.
+  {
+    path: '/',
+    lazy: loadComponent(() => import('./landing/LandingRoot.jsx')),
+  },
   {
     element: <StoreLayout />,
     children: [
-      { path: '/', element: <Navigate to="/shop" replace /> },
       { path: '/shop', lazy: loadComponent(() => import('./store/StorePage.jsx')) },
       { path: '/p/:slug', lazy: loadComponent(() => import('./store/ProductPage.jsx')) },
+      {
+        path: '*',
+        lazy: loadNamed(() => import('./notfound/NotFound.jsx'), 'PageNotFound'),
+      },
     ],
   },
   {
@@ -76,11 +90,14 @@ const router = createBrowserRouter([
             path: 'stats',
             lazy: loadComponent(() => import('./admin/stats/StatsPage.jsx')),
           },
+          {
+            path: '*',
+            lazy: loadNamed(() => import('./notfound/NotFound.jsx'), 'AdminNotFound'),
+          },
         ],
       },
     ],
   },
-  { path: '*', lazy: loadComponent(() => import('./NotFound.jsx')) },
 ])
 
 export default function AppRoot() {

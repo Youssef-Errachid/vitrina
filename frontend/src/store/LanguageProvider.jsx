@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { LangContext } from './langContext'
+import { rememberLang, syncLangParam } from '../lib/langParam'
 import { initialLang, STORE_LANGS, translate } from './i18n'
 
 export default function LanguageProvider({ children }) {
@@ -10,6 +11,7 @@ export default function LanguageProvider({ children }) {
   useEffect(() => {
     document.documentElement.lang = lang
     document.documentElement.dir = dir
+    rememberLang(lang)
     return () => {
       document.documentElement.lang = 'en'
       document.documentElement.dir = 'ltr'
@@ -24,11 +26,8 @@ export default function LanguageProvider({ children }) {
       t,
       money: (v) => `${Number(v).toFixed(2)} ${t('currency')}`,
       setLang: (code) => {
-        try {
-          localStorage.setItem('vitrina.lang', code)
-        } catch {
-          // storage unavailable: the choice lasts for this visit only
-        }
+        rememberLang(code)
+        syncLangParam(code)
         setLangState(code)
       },
     }

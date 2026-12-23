@@ -5,7 +5,8 @@ import { getToken } from '../lib/auth'
 export default function RequireAuth() {
   const location = useLocation()
   if (!getToken()) {
-    return <Navigate to="/admin/login" replace state={{ from: location.pathname }} />
+    const from = `${location.pathname}${location.search}${location.hash}`
+    return <Navigate to="/admin/login" replace state={{ from }} />
   }
   return <Outlet />
 }
