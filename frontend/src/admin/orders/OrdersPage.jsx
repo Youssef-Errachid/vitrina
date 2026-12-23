@@ -1,12 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router'
 import { api } from '../../lib/api'
-import { ErrorMessage } from '../ui'
+import { ErrorMessage, headerSelectClass, PageHeader } from '../ui'
 import OrderCard from './OrderCard'
 import { ORDER_STATUSES, STATUS_LABELS } from './orderStatus'
-
-const FILTER_CLASS =
-  'login-select rounded-login-full bg-login-surface border border-login-outline-variant px-login-gutter-md py-login-gutter-sm pr-login-gutter-xl font-login-label text-login-label-lg text-login-on-surface focus:border-login-accent focus:ring-1 focus:ring-login-accent focus:outline-none transition-colors duration-login-state-change ease-login-state-change cursor-pointer'
 
 export default function OrdersPage() {
   const [params, setParams] = useSearchParams()
@@ -28,35 +25,29 @@ export default function OrdersPage() {
 
   return (
     <div className="flex flex-col gap-login-gutter-lg">
-      <section className="flex flex-col justify-between gap-login-gutter-md border-b border-login-outline-variant pb-login-gutter-md sm:flex-row sm:items-end">
-        <div className="flex flex-col gap-login-gutter-xs">
-          <h1 className="font-login-headline text-login-headline-lg text-login-on-surface">Orders</h1>
-          <p className="font-login-body text-login-body-md text-login-on-surface-variant">
-            Review incoming storefront orders, update fulfillment status, and reach customers directly.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-login-gutter-md">
-          {count !== undefined && (
-            <span className="font-login-mono text-login-mono-sm text-login-warm-chestnut tabular-nums">
-              {count} {count === 1 ? 'order' : 'orders'}
-            </span>
-          )}
-          <select
-            aria-label="Filter by status"
-            className={FILTER_CLASS}
-            value={status}
-            onChange={(e) => setParams(e.target.value ? { status: e.target.value } : {})}
-          >
-            <option value="">All statuses</option>
-            {ORDER_STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {STATUS_LABELS[s]}
-              </option>
-            ))}
-          </select>
-        </div>
-      </section>
+      <PageHeader
+        title="Orders"
+        description="Review incoming storefront orders, update fulfillment status, and reach customers directly."
+      >
+        {count !== undefined && (
+          <span className="font-login-mono text-login-mono-sm text-login-warm-chestnut tabular-nums">
+            {count} {count === 1 ? 'order' : 'orders'}
+          </span>
+        )}
+        <select
+          aria-label="Filter by status"
+          className={headerSelectClass}
+          value={status}
+          onChange={(e) => setParams(e.target.value ? { status: e.target.value } : {})}
+        >
+          <option value="">All statuses</option>
+          {ORDER_STATUSES.map((s) => (
+            <option key={s} value={s}>
+              {STATUS_LABELS[s]}
+            </option>
+          ))}
+        </select>
+      </PageHeader>
 
       <ErrorMessage
         error={orders.error ?? changeStatus.error}

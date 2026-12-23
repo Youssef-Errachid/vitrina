@@ -3,7 +3,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { api } from '../../lib/api'
 import { displayName } from '../../lib/langs'
-import { Card, ErrorMessage, inputClass, Loading, PageHeader } from '../ui'
+import { Card, ErrorMessage, headerSelectClass, Loading, PageHeader } from '../ui'
 
 const PERIODS = [
   { days: 7, label: 'Last 7 days' },
@@ -35,8 +35,12 @@ export default function StatsPage() {
 
   return (
     <>
-      <PageHeader title="Statistics">
-        <select aria-label="Period" className={inputClass} value={days} onChange={(e) => setDays(Number(e.target.value))}>
+      <PageHeader
+        title="Statistics"
+        description="Track visits, orders and conversion across your products."
+        className="mb-6"
+      >
+        <select aria-label="Period" className={headerSelectClass} value={days} onChange={(e) => setDays(Number(e.target.value))}>
           {PERIODS.map((p) => (
             <option key={p.days} value={p.days}>{p.label}</option>
           ))}
