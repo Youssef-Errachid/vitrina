@@ -36,7 +36,7 @@ public class PageController {
     }
 
     // Client-side routes: reloading or opening a link must return the React app.
-    @GetMapping({"/", "/admin", "/admin/**"})
+    @GetMapping({"/", "/shop", "/admin", "/admin/**"})
     public ResponseEntity<String> app() {
         return page(HttpStatus.OK, index.html());
     }

@@ -1,0 +1,94 @@
+import { StrictMode } from 'react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { createBrowserRouter, Navigate, RouterProvider } from 'react-router'
+import StoreLayout from './store/StoreLayout.jsx'
+
+const loadComponent = (loader) => async () => {
+  const module = await loader()
+  return { Component: module.default }
+}
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      refetchOnWindowFocus: false,
+      // Retry only server/network errors, not 4xx answers.
+      retry: (count, error) => count < 2 && !(error?.status >= 400 && error?.status < 500),
+    },
+  },
+})
+
+const router = createBrowserRouter([
+  {
+    element: <StoreLayout />,
+    children: [
+      { path: '/', element: <Navigate to="/shop" replace /> },
+      { path: '/shop', lazy: loadComponent(() => import('./store/StorePage.jsx')) },
+      { path: '/p/:slug', lazy: loadComponent(() => import('./store/ProductPage.jsx')) },
+    ],
+  },
+  {
+    path: '/admin/login',
+    lazy: loadComponent(() => import('./admin/LoginPage.jsx')),
+  },
+  {
+    path: '/admin',
+    lazy: loadComponent(() => import('./admin/RequireAuth.jsx')),
+    children: [
+      {
+        element: <StoreLayout />,
+        children: [
+          {
+            path: 'products/:id/preview',
+            lazy: loadComponent(() => import('./admin/products/PreviewPage.jsx')),
+          },
+          {
+            path: 'templates/:code/demo',
+            lazy: loadComponent(() => import('./admin/products/TemplateDemoPage.jsx')),
+          },
+        ],
+      },
+      {
+        lazy: loadComponent(() => import('./admin/AdminLayout.jsx')),
+        children: [
+          { index: true, element: <Navigate to="orders" replace /> },
+          {
+            path: 'orders',
+            lazy: loadComponent(() => import('./admin/orders/OrdersPage.jsx')),
+          },
+          {
+            path: 'products',
+            lazy: loadComponent(() => import('./admin/products/ProductsPage.jsx')),
+          },
+          {
+            path: 'products/new',
+            lazy: loadComponent(() => import('./admin/products/ProductFormPage.jsx')),
+          },
+          {
+            path: 'products/:id',
+            lazy: loadComponent(() => import('./admin/products/ProductFormPage.jsx')),
+          },
+          {
+            path: 'categories',
+            lazy: loadComponent(() => import('./admin/categories/CategoriesPage.jsx')),
+          },
+          {
+            path: 'stats',
+            lazy: loadComponent(() => import('./admin/stats/StatsPage.jsx')),
+          },
+        ],
+      },
+    ],
+  },
+  { path: '*', lazy: loadComponent(() => import('./NotFound.jsx')) },
+])
+
+export default function AppRoot() {
+  return (
+    <StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    </StrictMode>
+  )
+}

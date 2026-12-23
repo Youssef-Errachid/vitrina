@@ -26,7 +26,7 @@ export default function MarketplaceTemplate({ product, text, preview, show, opti
       <StoreHeader />
       <main className="mx-auto max-w-6xl px-3 py-4 sm:px-4 lg:py-8">
         <nav aria-label="Breadcrumb" className="mb-3 flex flex-wrap items-center gap-1.5 px-1 text-sm text-slate-500">
-          <Link to="/" className="hover:text-slate-900">{t('home')}</Link>
+          <Link to="/shop" className="hover:text-slate-900">{t('home')}</Link>
           {categoryName && (
             <>
               <Chevron />

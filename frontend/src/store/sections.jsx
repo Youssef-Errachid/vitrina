@@ -66,7 +66,7 @@ export function Faq({ faqs, className = '', itemClassName = 'border-b border-sla
 export function ExploreLink({ className }) {
   const { t } = useLang()
   return (
-    <Link to="/" className={`block w-full rounded-xl px-6 py-3 text-center font-semibold ${className}`}>
+    <Link to="/shop" className={`block w-full rounded-xl px-6 py-3 text-center font-semibold ${className}`}>
       {t('explore')}
     </Link>
   )

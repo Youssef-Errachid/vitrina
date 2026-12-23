@@ -1,0 +1,346 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vitrina — Landing Page</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'espresso': '#341C0C',
+        'roasted-umber': '#623B27',
+        'warm-chestnut': '#79543B',
+        'burnished-caramel': '#A67C59',
+        'warm-sand': '#EAD7C6',
+        'muted-taupe': '#C0A890',
+        'ivory-cream': '#FAF3EC',
+        'warm-linen': '#F6ECE2',
+        'primary': '#341C0C',
+        'on-primary': '#FAF3EC',
+        'primary-container': '#623B27',
+        'on-primary-container': '#FAF3EC',
+        'secondary': '#79543B',
+        'on-secondary': '#FAF3EC',
+        'accent': '#A67C59',
+        'surface': '#FAF3EC',
+        'surface-container': '#F6ECE2',
+        'surface-container-high': '#EAD7C6',
+        'on-surface': '#341C0C',
+        'on-surface-variant': '#623B27',
+        'outline': '#C0A890',
+        'outline-variant': '#EAD7C6',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Playfair Display"', 'sans-serif'],
+        'headline': ['"Playfair Display"', 'sans-serif'],
+        'title': ['"Raleway"', 'sans-serif'],
+        'body': ['"Raleway"', 'sans-serif'],
+        'label': ['"Raleway"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '54px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0.15px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '1.5px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.5px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '280ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;1,500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface-container text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col bg-surface-container" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Top Editorial Navigation Bar -->
+    <header class="sticky top-0 z-30 bg-espresso text-ivory-cream border-b border-warm-chestnut">
+      <div class="max-w-6xl mx-auto px-gutter-lg md:px-page-margin h-16 flex items-center justify-between gap-gutter-lg">
+        <!-- Brand Mark -->
+        <a href="#top" class="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-md">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-roasted-umber border border-accent text-ivory-cream font-display text-title-lg" aria-hidden="true">V</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-ivory-cream">Vitrina</span>
+        </a>
+
+        <!-- Editorial Nav Links -->
+        <nav aria-label="Landing navigation" class="hidden md:flex items-center gap-gutter-xs">
+          <a href="#collection" class="px-gutter-md py-gutter-sm rounded-full text-warm-sand hover:text-ivory-cream hover:bg-roasted-umber font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-lg">Collection</span>
+          </a>
+          <a href="#craft" class="px-gutter-md py-gutter-sm rounded-full text-warm-sand hover:text-ivory-cream hover:bg-roasted-umber font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-lg">Craft</span>
+          </a>
+          <a href="#atelier" class="px-gutter-md py-gutter-sm rounded-full text-warm-sand hover:text-ivory-cream hover:bg-roasted-umber font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-lg">Atelier</span>
+          </a>
+          <a href="../vitrina-storefront/VitrinaStorefront.html" class="px-gutter-md py-gutter-sm rounded-full text-warm-sand hover:text-ivory-cream hover:bg-roasted-umber font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-lg">Catalog</span>
+          </a>
+        </nav>
+
+        <!-- Primary Action -->
+        <div class="flex items-center gap-gutter-sm">
+          <a href="../vitrina-storefront/VitrinaStorefront.html" data-component-id="btn-landing-shop" data-component-type="button" data-component-variant="primary" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-full bg-ivory-cream text-espresso hover:bg-warm-sand font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-lg">Shop collection</span>
+            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">arrow_forward</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section id="top" class="bg-espresso text-ivory-cream border-b border-warm-chestnut">
+      <div class="max-w-6xl mx-auto px-gutter-lg md:px-page-margin py-section grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
+        <!-- Hero Copy -->
+        <div class="lg:col-span-6 flex flex-col gap-gutter-lg">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-warm-sand">Moroccan Atelier · Curated Objects</span>
+
+          <h1 data-design-text-token="display-lg" class="font-display text-display-lg-mobile md:text-display-lg text-ivory-cream">
+            Crafted for quiet permanence.
+          </h1>
+
+          <p data-design-text-token="body-lg" class="font-body text-body-lg text-warm-sand max-w-xl">
+            Small-batch suede footwear, vegetable-tanned leather goods, and cold-pressed botanicals—dispatched from Marrakech with cash on delivery.
+          </p>
+
+          <div class="flex flex-wrap items-center gap-gutter-md pt-gutter-xs">
+            <a href="../vitrina-storefront/VitrinaStorefront.html" data-component-id="btn-hero-explore" data-component-type="button" data-component-variant="primary" class="inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded-full bg-ivory-cream text-espresso hover:bg-warm-sand font-label text-label-lg transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="label-lg">Explore the catalog</span>
+              <span class="material-symbols-outlined text-body-lg" aria-hidden="true">arrow_forward</span>
+            </a>
+
+            <a href="#craft" data-component-id="btn-hero-craft" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded-full border border-warm-chestnut text-ivory-cream hover:bg-roasted-umber font-label text-label-lg transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="label-lg">Our craft</span>
+            </a>
+          </div>
+
+          <div class="pt-gutter-md border-t border-warm-chestnut grid grid-cols-3 gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-ivory-cream">48h</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-warm-sand">Morocco dispatch</span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-ivory-cream">COD</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-warm-sand">Pay on delivery</span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-ivory-cream">AR · FR · EN</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-warm-sand">Concierge care</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hero Visual -->
+        <div class="lg:col-span-6">
+          <div class="rounded-xl overflow-hidden border border-warm-chestnut bg-roasted-umber shadow-lg">
+            <div class="aspect-[4/3] overflow-hidden">
+              <img src="images/image_1.png" alt="Sunlit Moroccan travertine archway and handcrafted leather goods in the Vitrina atelier" class="w-full h-full object-cover">
+            </div>
+            <div class="px-gutter-lg py-gutter-md bg-roasted-umber border-t border-warm-chestnut flex items-center justify-between gap-gutter-md">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-warm-sand">Atelier Marrakech</span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-ivory-cream">Autumn / Winter Edit</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Editorial Content -->
+    <main class="flex-1">
+      <!-- Signature Collection Showcase -->
+      <section id="collection" class="max-w-6xl mx-auto px-gutter-lg md:px-page-margin py-section flex flex-col gap-gutter-xl">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-gutter-md pb-gutter-md border-b border-outline-variant">
+          <div class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-warm-chestnut">The Edit</span>
+            <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Signature pieces</h2>
+          </div>
+
+          <a href="../vitrina-storefront/VitrinaStorefront.html" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-full border border-outline bg-surface text-on-surface hover:bg-surface-container-high font-label text-label-lg transition-colors duration-state-change ease-state-change self-start sm:self-auto">
+            <span data-design-text-token="label-lg">View all 6 products</span>
+            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">arrow_forward</span>
+          </a>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg">
+          <!-- Featured Piece 1 -->
+          <a href="../vitrina-storefront/VitrinaStorefront.html" data-component-id="card-landing-runner" data-component-type="card" data-component-variant="product" class="group bg-surface border border-outline-variant rounded-xl overflow-hidden flex flex-col justify-between shadow-sm hover:border-espresso transition-colors duration-state-change ease-state-change">
+            <div class="aspect-[4/3] bg-surface-container overflow-hidden">
+              <img src="images/image_2.png" alt="Suede Desert Runner" class="w-full h-full object-cover">
+            </div>
+            <div class="p-gutter-lg flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-warm-chestnut">Footwear</span>
+              <h3 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Suede Desert Runner</h3>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Supple desert suede paired with a sculpted crepe sole for everyday movement.</p>
+              <div class="pt-gutter-sm border-t border-outline-variant flex items-center justify-between">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface tabular-nums">890.00 MAD</span>
+                <span class="material-symbols-outlined text-body-lg text-warm-chestnut group-hover:text-on-surface" aria-hidden="true">arrow_forward</span>
+              </div>
+            </div>
+          </a>
+
+          <!-- Featured Piece 2 -->
+          <a href="../vitrina-storefront/VitrinaStorefront.html" data-component-id="card-landing-tote" data-component-type="card" data-component-variant="product" class="group bg-surface border border-outline-variant rounded-xl overflow-hidden flex flex-col justify-between shadow-sm hover:border-espresso transition-colors duration-state-change ease-state-change">
+            <div class="aspect-[4/3] bg-surface-container overflow-hidden">
+              <img src="images/image_3.png" alt="Artisan Leather Tote" class="w-full h-full object-cover">
+            </div>
+            <div class="p-gutter-lg flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-warm-chestnut">Leather Goods</span>
+              <h3 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Artisan Leather Tote</h3>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Full-grain vegetable-tanned cognac leather stitched by hand in Fez.</p>
+              <div class="pt-gutter-sm border-t border-outline-variant flex items-center justify-between">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface tabular-nums">1,240.00 MAD</span>
+                <span class="material-symbols-outlined text-body-lg text-warm-chestnut group-hover:text-on-surface" aria-hidden="true">arrow_forward</span>
+              </div>
+            </div>
+          </a>
+
+          <!-- Featured Piece 3 -->
+          <a href="../vitrina-storefront/VitrinaStorefront.html" data-component-id="card-landing-argan" data-component-type="card" data-component-variant="product" class="group bg-surface border border-outline-variant rounded-xl overflow-hidden flex flex-col justify-between shadow-sm hover:border-espresso transition-colors duration-state-change ease-state-change">
+            <div class="aspect-[4/3] bg-surface-container overflow-hidden">
+              <img src="images/image_4.png" alt="Pure Argan Oil" class="w-full h-full object-cover">
+            </div>
+            <div class="p-gutter-lg flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-warm-chestnut">Apothecary</span>
+              <h3 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Pure Argan Oil</h3>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Single-origin cold-pressed Moroccan argan oil bottled in UV amber glass.</p>
+              <div class="pt-gutter-sm border-t border-outline-variant flex items-center justify-between">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface tabular-nums">149.00 MAD</span>
+                <span class="material-symbols-outlined text-body-lg text-warm-chestnut group-hover:text-on-surface" aria-hidden="true">arrow_forward</span>
+              </div>
+            </div>
+          </a>
+        </div>
+      </section>
+
+      <!-- Craft & Provenance Section -->
+      <section id="craft" class="bg-surface border-y border-outline-variant">
+        <div class="max-w-6xl mx-auto px-gutter-lg md:px-page-margin py-section grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
+          <!-- Studio Material Pair -->
+          <div class="lg:col-span-6 grid grid-cols-2 gap-gutter-md">
+            <div class="rounded-xl overflow-hidden border border-outline-variant bg-surface-container aspect-[3/4]">
+              <img src="images/image_5.png" alt="Handwoven Moroccan wool throw" class="w-full h-full object-cover">
+            </div>
+            <div class="rounded-xl overflow-hidden border border-outline-variant bg-surface-container aspect-[3/4]">
+              <img src="images/image_6.png" alt="Hammered brass atelier candle" class="w-full h-full object-cover">
+            </div>
+          </div>
+
+          <!-- Narrative -->
+          <div class="lg:col-span-6 flex flex-col gap-gutter-lg">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-warm-chestnut">Provenance &amp; Craft</span>
+            <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Honest materials, unhurried hands.</h2>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">
+              Every object in the Vitrina collection is produced in small runs alongside independent workshops across Marrakech, Fez, and Essaouira. We pair timeless silhouettes with direct doorstep delivery and transparent cash-on-delivery service.
+            </p>
+
+            <div class="flex flex-col gap-gutter-md pt-gutter-sm border-t border-outline-variant">
+              <div class="flex items-start gap-gutter-md">
+                <span class="material-symbols-outlined text-title-lg text-espresso" aria-hidden="true">verified</span>
+                <div class="flex flex-col gap-gutter-xs">
+                  <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Small-batch provenance</h3>
+                  <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Sourced directly from Moroccan artisans using natural hides, raw linen, and pure botanicals.</p>
+                </div>
+              </div>
+
+              <div class="flex items-start gap-gutter-md">
+                <span class="material-symbols-outlined text-title-lg text-espresso" aria-hidden="true">local_shipping</span>
+                <div class="flex flex-col gap-gutter-xs">
+                  <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Cash on delivery nationwide</h3>
+                  <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Inspect your order upon arrival anywhere in Morocco before you pay.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Atelier Closing Banner -->
+      <section id="atelier" class="max-w-6xl mx-auto px-gutter-lg md:px-page-margin py-section">
+        <div class="bg-espresso text-ivory-cream border border-warm-chestnut rounded-xl p-gutter-xl md:p-section flex flex-col items-center text-center gap-gutter-lg shadow-lg">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-warm-sand">Vitrina Atelier</span>
+          <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-ivory-cream max-w-2xl">
+            Objects meant to age with grace, delivered straight to your door.
+          </h2>
+          <a href="../vitrina-storefront/VitrinaStorefront.html" data-component-id="btn-banner-catalog" data-component-type="button" data-component-variant="primary" class="inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded-full bg-ivory-cream text-espresso hover:bg-warm-sand font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-lg">Browse the storefront</span>
+            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">arrow_forward</span>
+          </a>
+        </div>
+      </section>
+    </main>
+
+    <!-- Editorial Footer -->
+    <footer class="border-t border-outline-variant bg-surface">
+      <div class="max-w-6xl mx-auto px-gutter-lg md:px-page-margin py-gutter-lg flex flex-col sm:flex-row items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-espresso text-ivory-cream font-display text-body-md" aria-hidden="true">V</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-on-surface">Vitrina Atelier · Morocco</span>
+        </div>
+
+        <div class="flex items-center gap-gutter-lg">
+          <a href="../vitrina-storefront/VitrinaStorefront.html" class="font-label text-label-sm uppercase text-warm-chestnut hover:text-on-surface transition-colors duration-state-change ease-state-change">Catalog</a>
+          <a href="../vitrina-admin-login/VitrinaAdminLogin.html" class="font-label text-label-sm uppercase text-warm-chestnut hover:text-on-surface transition-colors duration-state-change ease-state-change">Admin Portal</a>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+
+</body></html>

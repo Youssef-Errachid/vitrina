@@ -29,8 +29,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/public/**", "/error").permitAll()
                         .requestMatchers("/api/admin/**").hasAuthority("SCOPE_ADMIN")
                         // React app pages and built files; admin data stays protected by /api/admin/**
-                        .requestMatchers(HttpMethod.GET, "/", "/p/**", "/admin", "/admin/**",
-                                "/assets/**", "/favicon.svg").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/", "/shop", "/p/**", "/admin", "/admin/**",
+                                "/assets/**", "/fonts/**", "/favicon.svg").permitAll()
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults()))
                 .build();
