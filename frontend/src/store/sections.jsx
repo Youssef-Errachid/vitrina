@@ -4,7 +4,7 @@ import { useLang } from './useLang'
 
 // Building blocks shared by the templates; each template arranges and styles them.
 
-export function Price({ price, oldPrice, className = '', oldClassName = 'opacity-50', badgeClassName = 'bg-red-600 text-white' }) {
+export function Price({ price, oldPrice, className = '', oldClassName = 'opacity-50', badgeClassName = 'bg-[#341C0C] text-[#FAF3EC]' }) {
   const { money } = useLang()
   const discount = oldPrice && Number(oldPrice) > Number(price)
     ? Math.round((1 - Number(price) / Number(oldPrice)) * 100)
@@ -27,7 +27,7 @@ export function Description({ text, className = '' }) {
   return <p className={`whitespace-pre-line leading-relaxed ${className}`}>{text}</p>
 }
 
-export function Features({ features, className = '', markerClassName = 'text-emerald-600' }) {
+export function Features({ features, className = '', markerClassName = 'text-[#79543B]' }) {
   const { lang } = useLang()
   if (features.length === 0) return null
   return (
@@ -42,7 +42,7 @@ export function Features({ features, className = '', markerClassName = 'text-eme
   )
 }
 
-export function Faq({ faqs, className = '', itemClassName = 'border-b border-slate-200' }) {
+export function Faq({ faqs, className = '', itemClassName = 'border-b border-[#EAD7C6]' }) {
   const { lang } = useLang()
   if (faqs.length === 0) return null
   return (
