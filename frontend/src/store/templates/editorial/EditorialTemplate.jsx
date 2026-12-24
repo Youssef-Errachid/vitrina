@@ -10,19 +10,19 @@ import { Stars, WhatsAppOrderLink } from '../shared'
 // Serif display type (drop cap in Latin scripts only: it would break Arabic letter joining), a hero image, alternating image/text bands that pair the gallery
 // images with the features, testimonials as pull quotes, and a full-width order section.
 const TONES = {
-  cream: { '--ed-bg': '#f4efe6', '--ed-panel': '#ebe3d6', '--ed-ink': '#1f1a14', '--ed-muted': '#6b6155', '--ed-line': '#d6cbb9' },
-  dark: { '--ed-bg': '#14110e', '--ed-panel': '#1f1b16', '--ed-ink': '#f1ebe1', '--ed-muted': '#a59a8a', '--ed-line': '#3a332b' },
+  cream: { '--ed-bg': '#FAF3EC', '--ed-panel': '#F6ECE2', '--ed-ink': '#341C0C', '--ed-muted': '#79543B', '--ed-line': '#EAD7C6' },
+  dark: { '--ed-bg': '#24130A', '--ed-panel': '#341C0C', '--ed-ink': '#FAF3EC', '--ed-muted': '#C0A890', '--ed-line': '#623B27' },
 }
 
 const serif = 'font-serif'
 
 export default function EditorialTemplate({ product, text, preview, show, options }) {
   const { lang, t } = useLang()
-  const { main, images, videos } = splitMedia(product.media)
+  const { main, images, videos } = splitMedia(product.media ?? [])
   const categoryName = useCategoryName(product.categoryId, lang)
-  const features = show.features ? product.features.map((f) => pick(f.texts, lang)) : []
+  const features = show.features ? (product.features ?? []).map((f) => pick(f.texts, lang)) : []
   const reviews = show.reviews ? product.reviews ?? [] : []
-  const faqs = show.faq ? product.faqs : []
+  const faqs = show.faq ? product.faqs ?? [] : []
   const description = show.description ? text.description : null
 
   // Gallery images 2-5 are paired with the features in alternating bands; extra features follow as a list.
@@ -86,7 +86,7 @@ export default function EditorialTemplate({ product, text, preview, show, option
       )}
 
       {videos.length > 0 && (
-        <section className="bg-black">
+        <section className="bg-[#24130A]">
           {videos.map((v) => (
             <video key={v.id} src={v.url} className="mx-auto max-h-[85vh] w-full" controls playsInline muted preload="metadata" />
           ))}
@@ -232,7 +232,7 @@ function Hero({ layout, main, name, categoryName, summary, price, oldPrice }) {
   return (
     <header className="relative isolate flex min-h-[88svh] flex-col overflow-hidden text-white">
       <img src={main.url} alt={name} className="absolute inset-0 -z-10 h-full w-full object-cover" />
-      <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/80 via-black/25 to-black/40" aria-hidden="true" />
+      <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#341C0C]/85 via-[#341C0C]/30 to-[#FAF3EC]/45" aria-hidden="true" />
       <StoreHeader />
       <div className="mx-auto mt-auto w-full max-w-6xl space-y-6 px-6 pb-14 pt-24 sm:pb-20">
         {categoryName && <p className="text-xs font-semibold uppercase tracking-[0.3em] text-white/80">{categoryName}</p>}

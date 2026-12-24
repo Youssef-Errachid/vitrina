@@ -20,7 +20,7 @@ export default function ProductView({ product, preview = false, banner = true })
   return (
     <>
       {preview && banner && (
-        <p className="sticky top-0 z-30 bg-amber-300 px-4 py-2 text-center text-sm font-medium text-amber-950">
+        <p className="sticky top-0 z-30 bg-[#EAD7C6] px-4 py-2 text-center text-sm font-medium text-[#341C0C] border-b border-[#A67C59]">
           {t('preview')}
         </p>
       )}

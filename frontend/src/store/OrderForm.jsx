@@ -40,7 +40,7 @@ export default function OrderForm({ product, preview = false, styles }) {
             href={`https://wa.me/${STORE_WHATSAPP}?text=${encodeURIComponent(text)}`}
             target="_blank"
             rel="noreferrer"
-            className="block rounded-xl bg-green-600 px-6 py-3.5 font-bold text-white hover:bg-green-500"
+            className="block rounded-xl border border-current px-6 py-3.5 font-bold transition-opacity hover:opacity-80"
           >
             {t('openWhatsApp')}
           </a>
@@ -83,7 +83,7 @@ export default function OrderForm({ product, preview = false, styles }) {
       </p>
 
       {order.error && (
-        <p role="alert" className="rounded-lg bg-red-100 px-3 py-2 text-sm text-red-800">
+        <p role="alert" className="rounded-lg bg-[#BA1A1A] px-3 py-2 text-sm text-white">
           {t(ERROR_KEYS[order.error.status] ?? 'errorGeneric')}
         </p>
       )}
