@@ -32,9 +32,22 @@ ADMIN_PASSWORD=<a strong password>
 CLOUDINARY_CLOUD_NAME=...
 CLOUDINARY_API_KEY=...
 CLOUDINARY_API_SECRET=...
+META_PIXEL_ID=
+META_CAPI_ACCESS_TOKEN=
+META_GRAPH_API_VERSION=v23.0
+META_TEST_EVENT_CODE=
 \`\`\`
 
-`frontend/.env`: `VITE_STORE_WHATSAPP=0612345678` (the store's WhatsApp number, shown to customers).
+`frontend/.env`: `VITE_STORE_WHATSAPP=0612345678` (the store's WhatsApp number, shown to customers)
+and `VITE_META_PIXEL_ID=` (Meta Pixel ID; empty disables Pixel events silently).
+
+Meta tracking is consent-based and optional:
+- Without explicit consent nothing is loaded or sent: no `fbevents.js`, no `_fbp`/`_fbc` cookies, no Pixel or CAPI events.
+- `VITE_META_PIXEL_ID` (frontend build-time) enables the browser Pixel on `/p/{slug}` only.
+- `META_PIXEL_ID` and `META_CAPI_ACCESS_TOKEN` (backend, also in `.env.prod`) enable server-side
+  Purchase events through the Conversions API. `META_GRAPH_API_VERSION` defaults to `v23.0`;
+  `META_TEST_EVENT_CODE` is optional and only for Meta Events Manager test events.
+- Leave any value empty to disable that part. Never commit real tokens.
 
 Tests (H2, no Docker needed): `cd backend && ./mvnw test`
 

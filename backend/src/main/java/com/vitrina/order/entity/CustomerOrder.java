@@ -41,6 +41,25 @@ public class CustomerOrder {
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
+    // Ad attribution captured from the URL; nullable and truncated by the service.
+    @Column(length = 255)
+    private String utmSource;
+
+    @Column(length = 255)
+    private String utmMedium;
+
+    @Column(length = 255)
+    private String utmCampaign;
+
+    @Column(length = 255)
+    private String utmContent;
+
+    @Column(length = 255)
+    private String utmTerm;
+
+    @Column(length = 500)
+    private String fbclid;
+
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
     @BatchSize(size = 50)
     private List<OrderItem> items = new ArrayList<>();
@@ -64,6 +83,16 @@ public class CustomerOrder {
         this.status = next;
     }
 
+    public void addAttribution(String utmSource, String utmMedium, String utmCampaign,
+                               String utmContent, String utmTerm, String fbclid) {
+        this.utmSource = utmSource;
+        this.utmMedium = utmMedium;
+        this.utmCampaign = utmCampaign;
+        this.utmContent = utmContent;
+        this.utmTerm = utmTerm;
+        this.fbclid = fbclid;
+    }
+
     public BigDecimal getTotal() {
         return items.stream().map(OrderItem::getLineTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
@@ -75,5 +104,11 @@ public class CustomerOrder {
     public String getAddress() { return address; }
     public OrderStatus getStatus() { return status; }
     public LocalDateTime getCreatedAt() { return createdAt; }
+    public String getUtmSource() { return utmSource; }
+    public String getUtmMedium() { return utmMedium; }
+    public String getUtmCampaign() { return utmCampaign; }
+    public String getUtmContent() { return utmContent; }
+    public String getUtmTerm() { return utmTerm; }
+    public String getFbclid() { return fbclid; }
     public List<OrderItem> getItems() { return items; }
 }

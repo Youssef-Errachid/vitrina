@@ -2,8 +2,10 @@ package com.vitrina.order.controller;
 
 import com.vitrina.order.dto.OrderRequest;
 import com.vitrina.order.dto.OrderResponse;
+import com.vitrina.order.dto.PublicOrderResponse;
 import com.vitrina.order.dto.OrderStatusRequest;
 import com.vitrina.order.entity.OrderStatus;
+import com.vitrina.order.service.OrderClientInfo;
 import com.vitrina.order.service.OrderService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -24,8 +26,14 @@ public class OrderController {
     // No account needed; limited per client IP.
     @PostMapping("/api/public/orders")
     @ResponseStatus(HttpStatus.CREATED)
-    public OrderResponse create(@Valid @RequestBody OrderRequest request, HttpServletRequest http) {
-        return service.create(request, http.getRemoteAddr());
+    public PublicOrderResponse create(@Valid @RequestBody OrderRequest request, HttpServletRequest http) {
+        OrderClientInfo client = new OrderClientInfo(
+                http.getRemoteAddr(),
+                http.getHeader("User-Agent"),
+                http.getScheme(),
+                http.getServerName(),
+                http.getServerPort());
+        return PublicOrderResponse.from(service.create(request, client));
     }
 
     // Optional ?status=NEW filter, newest first

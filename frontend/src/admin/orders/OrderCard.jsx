@@ -32,6 +32,28 @@ export default function OrderCard({ order, busy, onChangeStatus }) {
         <p className="font-login-mono text-login-mono-sm text-login-on-surface-variant tabular-nums">
           {order.address} · <span dir="ltr">{order.phone}</span>
         </p>
+        {order.attribution && (
+          <dl className="flex flex-wrap gap-x-login-gutter-md gap-y-login-gutter-xs font-login-body text-login-body-md text-login-on-surface-variant">
+            {order.attribution.utmSource && (
+              <div className="flex gap-1">
+                <dt className="font-semibold">{t('orderSource')}:</dt>
+                <dd>{order.attribution.utmSource}</dd>
+              </div>
+            )}
+            {order.attribution.utmCampaign && (
+              <div className="flex gap-1">
+                <dt className="font-semibold">{t('orderCampaign')}:</dt>
+                <dd>{order.attribution.utmCampaign}</dd>
+              </div>
+            )}
+            {order.attribution.utmContent && (
+              <div className="flex gap-1">
+                <dt className="font-semibold">{t('orderContent')}:</dt>
+                <dd>{order.attribution.utmContent}</dd>
+              </div>
+            )}
+          </dl>
+        )}
       </div>
 
       {/* Items & Payment */}

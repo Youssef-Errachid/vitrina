@@ -15,5 +15,6 @@ public record OrderResponse(
         OrderStatus status,
         LocalDateTime createdAt,
         List<OrderItemResponse> items,
-        BigDecimal total) {
+        BigDecimal total,
+        AttributionResponse attribution) {
 }

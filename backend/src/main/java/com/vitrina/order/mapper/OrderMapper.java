@@ -1,5 +1,6 @@
 package com.vitrina.order.mapper;
 
+import com.vitrina.order.dto.AttributionResponse;
 import com.vitrina.order.dto.OrderItemResponse;
 import com.vitrina.order.dto.OrderResponse;
 import com.vitrina.order.entity.CustomerOrder;
@@ -15,6 +16,7 @@ import java.util.Map;
 @Mapper(componentModel = "spring")
 public interface OrderMapper {
 
+    @Mapping(target = "attribution", source = ".")
     OrderResponse toResponse(CustomerOrder order);
 
     List<OrderItemResponse> toItems(List<OrderItem> items);
@@ -28,5 +30,14 @@ public interface OrderMapper {
         Map<String, String> names = new HashMap<>();
         translations.forEach((lang, t) -> names.put(lang, t.getName()));
         return names;
+    }
+
+    default AttributionResponse toAttribution(CustomerOrder order) {
+        if (order.getUtmSource() == null && order.getUtmMedium() == null && order.getUtmCampaign() == null
+                && order.getUtmContent() == null && order.getUtmTerm() == null && order.getFbclid() == null) {
+            return null;
+        }
+        return new AttributionResponse(order.getUtmSource(), order.getUtmMedium(), order.getUtmCampaign(),
+                order.getUtmContent(), order.getUtmTerm(), order.getFbclid());
     }
 }

@@ -136,6 +136,7 @@ export const landingContent = {
   footer: {
     brand: entry('Vitrina Atelier · Morocco', 'Atelier Vitrina · Maroc', 'ورشة فيترينا · المغرب'),
     catalog: entry('Catalog', 'Catalogue', 'المتجر'),
+    privacy: entry('Privacy', 'Confidentialité', 'الخصوصية'),
     admin: entry('Admin Portal', 'Portail admin', 'بوابة الإدارة'),
     copyright: entry('© {year} Vitrina', '© {year} Vitrina', '© {year} فيترينا'),
   },

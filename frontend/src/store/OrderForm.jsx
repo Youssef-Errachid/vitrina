@@ -1,6 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { api } from '../lib/api'
+import { getAttributionForOrder } from '../lib/attribution'
+import { getMetaTrackingPayload, trackInitiateCheckout, trackPurchase } from '../lib/metaPixel'
 import { pick } from './i18n'
 import { STORE_WHATSAPP } from './storeConfig'
 import { useLang } from './useLang'
@@ -9,19 +11,96 @@ const ERROR_KEYS = { 400: 'errorForm', 404: 'errorUnavailable', 429: 'errorTooMa
 
 // Order form, then the confirmation with the WhatsApp button (cahier §4.2).
 // `styles` lets each template restyle inputs and buttons.
+const EMPTY_FORM = { customerName: '', phone: '', city: '', address: '', quantity: 1 }
+
+function PrivacyLink({ lang, t }) {
+  return (
+    <p className="text-center text-sm">
+      <a
+        href={`/privacy?lang=${lang}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="underline underline-offset-2 opacity-70 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current"
+      >
+        {t('privacyPolicy')}
+      </a>
+    </p>
+  )
+}
+
+function draftKey(productId) {
+  return `vitrina.orderDraft.${productId}`
+}
+
+function readDraft(productId) {
+  try {
+    const raw = sessionStorage.getItem(draftKey(productId))
+    if (!raw) return EMPTY_FORM
+    const stored = JSON.parse(raw)
+    if (!stored || typeof stored !== 'object') return EMPTY_FORM
+    const draft = { ...EMPTY_FORM }
+    for (const key of Object.keys(EMPTY_FORM)) {
+      if (typeof stored[key] === 'string') draft[key] = stored[key]
+    }
+    return draft
+  } catch {
+    return EMPTY_FORM
+  }
+}
+
 export default function OrderForm({ product, preview = false, styles }) {
   const { lang, t, money } = useLang()
-  const [form, setForm] = useState({ customerName: '', phone: '', city: '', address: '', quantity: 1 })
+  const [form, setForm] = useState(() => (preview ? EMPTY_FORM : readDraft(product.id)))
   const name = pick(product.translations, lang)?.name
 
+  // Keep typed values when the visitor opens the privacy page and comes back.
+  useEffect(() => {
+    if (preview) return
+    try {
+      sessionStorage.setItem(draftKey(product.id), JSON.stringify(form))
+    } catch {
+      // storage unavailable: the opened privacy tab still keeps this page's state
+    }
+  }, [form, preview, product.id])
+
   const order = useMutation({
-    mutationFn: () => api('/public/orders', {
-      method: 'POST',
-      body: { ...form, productId: product.id, quantity: Number(form.quantity) },
-    }),
+    mutationFn: async () => {
+      const tracking = getMetaTrackingPayload()
+      const placed = await api('/public/orders', {
+        method: 'POST',
+        body: {
+          ...form,
+          productId: product.id,
+          quantity: Number(form.quantity),
+          attribution: getAttributionForOrder(),
+          ...tracking,
+        },
+      })
+      return { ...placed, metaEventId: tracking.eventId }
+    },
+    onSuccess: (placed) => {
+      if (!preview) trackPurchase({ order: placed, product, contentName: name, eventId: placed.metaEventId })
+    },
   })
 
-  const set = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }))
+  useEffect(() => {
+    if (!order.isSuccess || preview) return
+    try {
+      sessionStorage.removeItem(draftKey(product.id))
+    } catch {
+      // ignore
+    }
+  }, [order.isSuccess, preview, product.id])
+
+  const firstInteraction = () => {
+    if (!preview) {
+      trackInitiateCheckout({ productId: product.id, contentName: name, value: Number(product.price) })
+    }
+  }
+  const set = (field) => (e) => {
+    firstInteraction()
+    setForm((f) => ({ ...f, [field]: e.target.value }))
+  }
   const total = Number(product.price) * Number(form.quantity || 1)
 
   if (order.isSuccess) {
@@ -45,6 +124,7 @@ export default function OrderForm({ product, preview = false, styles }) {
             {t('openWhatsApp')}
           </a>
         )}
+        <PrivacyLink lang={lang} t={t} />
       </div>
     )
   }
@@ -66,15 +146,20 @@ export default function OrderForm({ product, preview = false, styles }) {
     >
       <h2 className="text-xl font-bold">{t('orderTitle')}</h2>
       {field('name', <input required maxLength={150} autoComplete="name" className={styles.input}
+                            onFocus={firstInteraction}
                             value={form.customerName} onChange={set('customerName')} />)}
       {field('phone', <input required type="tel" dir="ltr" inputMode="tel" autoComplete="tel"
                              pattern="\+?[0-9][0-9 .\-]{7,24}" placeholder="06 12 34 56 78" className={styles.input}
+                             onFocus={firstInteraction}
                              value={form.phone} onChange={set('phone')} />)}
       {field('city', <input required maxLength={100} autoComplete="address-level2" className={styles.input}
+                            onFocus={firstInteraction}
                             value={form.city} onChange={set('city')} />)}
       {field('address', <textarea required rows={2} maxLength={500} autoComplete="street-address" className={styles.input}
+                                  onFocus={firstInteraction}
                                   value={form.address} onChange={set('address')} />)}
       {field('quantity', <input required type="number" min={1} max={100} className={styles.input}
+                                onFocus={firstInteraction}
                                 value={form.quantity} onChange={set('quantity')} />)}
 
       <p className="flex justify-between font-semibold">
@@ -92,6 +177,7 @@ export default function OrderForm({ product, preview = false, styles }) {
               className={`w-full rounded-xl px-6 py-3.5 text-lg font-bold disabled:opacity-60 ${styles.button}`}>
         {order.isPending ? t('sending') : t('confirmOrder')}
       </button>
+      <PrivacyLink lang={lang} t={t} />
     </form>
   )
 }
