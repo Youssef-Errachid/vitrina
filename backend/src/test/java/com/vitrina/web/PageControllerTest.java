@@ -106,6 +106,14 @@ class PageControllerTest {
     }
 
     @Test
+    void privacyPage_returnsTheApp_withoutLogin() throws Exception {
+        mockMvc.perform(get("/privacy"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_HTML))
+                .andExpect(content().string(containsString("<div id=\"root\"></div>")));
+    }
+
+    @Test
     void adminPages_returnTheApp_butAdminApiStaysProtected() throws Exception {
         mockMvc.perform(get("/admin/products/5"))
                 .andExpect(status().isOk())

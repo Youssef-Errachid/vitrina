@@ -88,6 +88,9 @@ const MESSAGES = {
     statusReturned: 'Returned',
     totalLabel: 'Total:',
     cashOnDelivery: '(Cash on delivery)',
+    orderSource: 'Source',
+    orderCampaign: 'Campaign',
+    orderContent: 'Content',
     changeOrderStatusAria: 'Change status of order #{id}',
     confirmStatusChange: 'Change order #{id} from {from} to {to}?',
 
@@ -415,6 +418,9 @@ const MESSAGES = {
     statusReturned: 'Retournée',
     totalLabel: 'Total :',
     cashOnDelivery: '(paiement à la livraison)',
+    orderSource: 'Source',
+    orderCampaign: 'Campagne',
+    orderContent: 'Contenu',
     changeOrderStatusAria: 'Changer le statut de la commande n°{id}',
     confirmStatusChange: 'Passer la commande n°{id} de {from} à {to} ?',
 
@@ -742,6 +748,9 @@ const MESSAGES = {
     statusReturned: 'مرتجعة',
     totalLabel: 'المجموع:',
     cashOnDelivery: '(الدفع عند الاستلام)',
+    orderSource: 'المصدر',
+    orderCampaign: 'الحملة',
+    orderContent: 'المحتوى',
     changeOrderStatusAria: 'تغيير حالة الطلب #{id}',
     confirmStatusChange: 'تغيير الطلب #{id} من {from} إلى {to}؟',
 
