@@ -1,12 +1,14 @@
 import { useEffect, useRef } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
 import vitrenaLogo from '../assets/vitrenaLogo.png'
+import AdminLanguageSwitcher from './AdminLanguageSwitcher'
+import { useAdminLang } from './adminLangContext'
 
 const LINKS = [
-  { to: '/admin/orders', label: 'Orders' },
-  { to: '/admin/products', label: 'Products' },
-  { to: '/admin/categories', label: 'Categories' },
-  { to: '/admin/stats', label: 'Statistics' },
+  { to: '/admin/orders', key: 'navOrders' },
+  { to: '/admin/products', key: 'navProducts' },
+  { to: '/admin/categories', key: 'navCategories' },
+  { to: '/admin/stats', key: 'navStats' },
 ]
 
 function navLinkClass({ isActive }) {
@@ -18,6 +20,7 @@ function navLinkClass({ isActive }) {
 }
 
 export default function AdminHeader({ onLogout }) {
+  const { t } = useAdminLang()
   const location = useLocation()
   const mobileNavRef = useRef(null)
 
@@ -53,16 +56,17 @@ export default function AdminHeader({ onLogout }) {
               />
             </Link>
 
-            <nav aria-label="Primary" className="hidden items-center gap-login-gutter-xs md:flex">
+            <nav aria-label={t('primaryNav')} className="hidden items-center gap-login-gutter-xs md:flex">
               {LINKS.map((link) => (
                 <NavLink key={link.to} to={link.to} className={navLinkClass}>
-                  {link.label}
+                  {t(link.key)}
                 </NavLink>
               ))}
             </nav>
           </div>
 
-          <div className="flex items-center gap-login-gutter-md">
+          <div className="flex items-center gap-login-gutter-sm">
+            <AdminLanguageSwitcher />
             <button
               type="button"
               onClick={onLogout}
@@ -71,19 +75,19 @@ export default function AdminHeader({ onLogout }) {
               <span className="material-symbols-outlined text-login-body-lg" aria-hidden="true">
                 logout
               </span>
-              <span>Log out</span>
+              <span>{t('logout')}</span>
             </button>
           </div>
         </div>
 
         <nav
           ref={mobileNavRef}
-          aria-label="Primary"
+          aria-label={t('primaryNav')}
           className="flex items-center gap-login-gutter-xs overflow-x-auto pb-login-gutter-sm [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden"
         >
           {LINKS.map((link) => (
             <NavLink key={link.to} to={link.to} className={navLinkClass}>
-              {link.label}
+              {t(link.key)}
             </NavLink>
           ))}
         </nav>

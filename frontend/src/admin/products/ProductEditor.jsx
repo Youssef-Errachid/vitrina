@@ -6,6 +6,13 @@ import { slugify } from '../../lib/format'
 import { byLang, displayName, LANGS } from '../../lib/langs'
 import { getTemplate } from '../../store/templates/registry'
 import { defaultOptions, SECTIONS } from '../../store/templates/themes'
+import { useAdminLang } from '../adminLangContext'
+import {
+  sectionLabel,
+  templateChoiceLabel,
+  templateOptionLabel,
+  templateTagline,
+} from '../i18n'
 import { ErrorMessage } from '../ui'
 import { findMissing, imageCount, MAX_RELATED, MAX_REVIEWS, toForm, toRequest } from './productForm'
 import {
@@ -24,6 +31,7 @@ import {
 // Step 2 — product information. Holds only product data and the template configuration;
 // the template itself is chosen in the template step and passed in as templateId/templateCode.
 export default function ProductEditor({ product, categories, templateId, templateCode, templateName, onChangeTemplate, onDirtyChange }) {
+  const { lang: uiLang, t } = useAdminLang()
   const navigate = useNavigate()
   const location = useLocation()
   const queryClient = useQueryClient()
@@ -86,14 +94,14 @@ export default function ProductEditor({ product, categories, templateId, templat
 
   function submit(status) {
     if (!formRef.current.reportValidity()) return // slug, price… (browser checks)
-    const missing = findMissing(form)
+    const missing = findMissing(form, t)
     if (missing) {
       if (missing.lang) setLang(missing.lang)
       setFormError(new Error(missing.message))
       return
     }
     if (status === 'PUBLISHED' && images === 0) {
-      setFormError(new Error('Add at least one image before publishing.'))
+      setFormError(new Error(t('addImageBeforePublish')))
       return
     }
     setFormError(null)
@@ -112,28 +120,28 @@ export default function ProductEditor({ product, categories, templateId, templat
       <section className={`${CARD_CLASS} flex flex-wrap items-center justify-between gap-login-gutter-md`}>
         <div className="flex min-w-0 flex-col gap-login-gutter-xs">
           <span className="font-login-mono text-login-mono-sm uppercase tracking-[0.08em] text-login-warm-chestnut">
-            Template
+            {t('templateLabel')}
           </span>
           <div className="flex flex-wrap items-baseline gap-login-gutter-sm">
             <p className="font-login-headline text-login-headline-md text-login-on-surface">{templateName}</p>
-            <p className="font-login-body text-login-body-md text-login-on-surface-variant">{manifest.tagline}</p>
+            <p className="font-login-body text-login-body-md text-login-on-surface-variant">{templateTagline(t, manifest.code)}</p>
           </div>
         </div>
         <WizardButton variant="outlined" onClick={onChangeTemplate}>
           <span className="material-symbols-outlined text-login-body-lg" aria-hidden="true">
             swap_horiz
           </span>
-          <span>Change template</span>
+          <span>{t('changeTemplateButton')}</span>
         </WizardButton>
       </section>
 
       <section className={`${CARD_CLASS} flex flex-col gap-login-gutter-md`}>
         <div className="flex flex-wrap items-center justify-between gap-login-gutter-sm">
-          <h2 className="font-login-headline text-login-headline-md text-login-on-surface">Details</h2>
+          <h2 className="font-login-headline text-login-headline-md text-login-on-surface">{t('details')}</h2>
           <StatusBadge status={status} />
         </div>
         <div className="grid gap-login-gutter-md sm:grid-cols-2">
-          <Field label="Category">
+          <Field label={t('category')}>
             <select
               className={SELECT_CLASS}
               value={form.categoryId}
@@ -141,12 +149,12 @@ export default function ProductEditor({ product, categories, templateId, templat
             >
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {displayName(c.names)}
+                  {displayName(c.names, uiLang)}
                 </option>
               ))}
             </select>
           </Field>
-          <Field label="Slug" hint={`Product link: /p/${form.slug || '…'}`}>
+          <Field label={t('slug')} hint={t('productLinkHint', { slug: form.slug || '…' })}>
             <input
               required
               maxLength={150}
@@ -159,7 +167,7 @@ export default function ProductEditor({ product, categories, templateId, templat
               }}
             />
           </Field>
-          <Field label="Price (MAD)">
+          <Field label={t('priceMad')}>
             <input
               required
               type="number"
@@ -170,7 +178,7 @@ export default function ProductEditor({ product, categories, templateId, templat
               onChange={(e) => update({ price: e.target.value })}
             />
           </Field>
-          <Field label="Old price (MAD)" hint="Optional, shown crossed out with the discount.">
+          <Field label={t('oldPriceMad')} hint={t('oldPriceHint')}>
             <input
               type="number"
               min="0.01"
@@ -184,10 +192,10 @@ export default function ProductEditor({ product, categories, templateId, templat
       </section>
 
       <section className={`${CARD_CLASS} flex flex-col gap-login-gutter-md`}>
-        <h2 className="font-login-headline text-login-headline-md text-login-on-surface">Content</h2>
+        <h2 className="font-login-headline text-login-headline-md text-login-on-surface">{t('content')}</h2>
         <LangTabs langs={LANGS} active={lang} onChange={setLang} />
         <div className="flex flex-col gap-login-gutter-md" dir={dir}>
-          <Field label="Name">
+          <Field label={t('name')}>
             <input
               maxLength={200}
               className={INPUT_CLASS}
@@ -195,7 +203,7 @@ export default function ProductEditor({ product, categories, templateId, templat
               onChange={(e) => setText('name', e.target.value)}
             />
           </Field>
-          <Field label="Description" hint="Leave an empty line between paragraphs. The first paragraph is used as the summary.">
+          <Field label={t('description')} hint={t('descriptionHint')}>
             <textarea
               rows={5}
               maxLength={10000}
@@ -206,19 +214,19 @@ export default function ProductEditor({ product, categories, templateId, templat
           </Field>
 
           <div className="flex flex-col gap-login-gutter-sm">
-            <p className="font-login-label text-login-label-lg text-login-on-surface">Features</p>
+            <p className="font-login-label text-login-label-lg text-login-on-surface">{t('features')}</p>
             {form.features.map((feature, i) => (
               <div key={i} className="flex items-center gap-login-gutter-sm">
                 <input
                   maxLength={500}
                   className={INPUT_CLASS}
-                  placeholder={`Feature ${i + 1}`}
+                  placeholder={t('featurePlaceholder', { number: i + 1 })}
                   value={feature[lang]}
                   onChange={(e) => setFeature(i, e.target.value)}
                 />
                 <WizardButton
                   variant="iconDanger"
-                  aria-label={`Remove feature ${i + 1}`}
+                  aria-label={t('removeFeatureAria', { number: i + 1 })}
                   onClick={() => update({ features: form.features.filter((_, j) => j !== i) })}
                 >
                   <span className="material-symbols-outlined text-login-body-lg" aria-hidden="true">
@@ -235,13 +243,13 @@ export default function ProductEditor({ product, categories, templateId, templat
                 <span className="material-symbols-outlined text-login-body-lg" aria-hidden="true">
                   add
                 </span>
-                <span>Add feature</span>
+                <span>{t('addFeature')}</span>
               </WizardButton>
             </div>
           </div>
 
           <div className="flex flex-col gap-login-gutter-sm">
-            <p className="font-login-label text-login-label-lg text-login-on-surface">FAQ</p>
+            <p className="font-login-label text-login-label-lg text-login-on-surface">{t('faq')}</p>
             {form.faqs.map((faq, i) => (
               <div
                 key={i}
@@ -251,13 +259,13 @@ export default function ProductEditor({ product, categories, templateId, templat
                   <input
                     maxLength={500}
                     className={INPUT_CLASS}
-                    placeholder={`Question ${i + 1}`}
+                    placeholder={t('questionPlaceholder', { number: i + 1 })}
                     value={faq[lang].question}
                     onChange={(e) => setFaq(i, 'question', e.target.value)}
                   />
                   <WizardButton
                     variant="iconDanger"
-                    aria-label={`Remove question ${i + 1}`}
+                    aria-label={t('removeQuestionAria', { number: i + 1 })}
                     onClick={() => update({ faqs: form.faqs.filter((_, j) => j !== i) })}
                   >
                     <span className="material-symbols-outlined text-login-body-lg" aria-hidden="true">
@@ -269,7 +277,7 @@ export default function ProductEditor({ product, categories, templateId, templat
                   rows={2}
                   maxLength={10000}
                   className={INPUT_CLASS}
-                  placeholder="Answer"
+                  placeholder={t('answerPlaceholder')}
                   value={faq[lang].answer}
                   onChange={(e) => setFaq(i, 'answer', e.target.value)}
                 />
@@ -283,7 +291,7 @@ export default function ProductEditor({ product, categories, templateId, templat
                 <span className="material-symbols-outlined text-login-body-lg" aria-hidden="true">
                   add
                 </span>
-                <span>Add question</span>
+                <span>{t('addQuestion')}</span>
               </WizardButton>
             </div>
           </div>
@@ -318,7 +326,7 @@ export default function ProductEditor({ product, categories, templateId, templat
           <span className="material-symbols-outlined text-login-body-lg" aria-hidden="true">
             check
           </span>
-          <span>Saved.</span>
+          <span>{t('saved')}</span>
         </InlineAlert>
       )}
 
@@ -326,29 +334,29 @@ export default function ProductEditor({ product, categories, templateId, templat
         {product ? (
           <>
             <WizardButton variant="outlined" disabled={save.isPending} onClick={() => submit('DRAFT')}>
-              {status === 'PUBLISHED' ? 'Unpublish (save as draft)' : 'Save draft'}
+              {status === 'PUBLISHED' ? t('unpublishDraft') : t('saveDraft')}
             </WizardButton>
             <WizardButton
               variant="primary"
               disabled={save.isPending || images === 0}
-              title={images === 0 ? 'Add at least one image first' : undefined}
+              title={images === 0 ? t('addImageFirstTitle') : undefined}
               onClick={() => submit('PUBLISHED')}
             >
-              {status === 'PUBLISHED' ? 'Save (published)' : 'Save & publish'}
+              {status === 'PUBLISHED' ? t('savePublished') : t('saveAndPublish')}
             </WizardButton>
             {images === 0 && (
               <span className="font-login-body text-login-body-md text-login-warm-chestnut">
-                Publishing needs at least one image.
+                {t('publishingNeedsImage')}
               </span>
             )}
           </>
         ) : (
           <WizardButton variant="primary" disabled={save.isPending} onClick={() => submit('DRAFT')}>
             {save.isPending ? (
-              'Saving…'
+              t('saving')
             ) : (
               <>
-                <span>Save draft & add images</span>
+                <span>{t('saveDraftAddImages')}</span>
                 <span className="material-symbols-outlined text-login-body-lg" aria-hidden="true">
                   arrow_forward
                 </span>
@@ -359,7 +367,7 @@ export default function ProductEditor({ product, categories, templateId, templat
         {dirty && (
           <span className="ms-auto inline-flex items-center gap-login-gutter-xs font-login-mono text-login-mono-sm text-login-warm-chestnut">
             <span className="h-1.5 w-1.5 rounded-login-full bg-login-accent" aria-hidden="true" />
-            Unsaved changes
+            {t('unsavedChanges')}
           </span>
         )}
       </div>
@@ -371,16 +379,17 @@ const emptyReview = () => ({ author: '', city: '', rating: '5', body: '' })
 
 // Customer reviews: product data (not translated, written as the customer said it).
 function ReviewsCard({ reviews, supported, templateName, onChange }) {
+  const { t } = useAdminLang()
   const set = (index, field, value) => onChange(reviews.map((r, i) => (i === index ? { ...r, [field]: value } : r)))
   return (
     <section className={`${CARD_CLASS} flex flex-col gap-login-gutter-md`}>
       <div className="flex flex-col gap-login-gutter-xs">
-        <h2 className="font-login-headline text-login-headline-md text-login-on-surface">Customer reviews</h2>
+        <h2 className="font-login-headline text-login-headline-md text-login-on-surface">{t('customerReviews')}</h2>
         <p className="font-login-body text-login-body-md text-login-on-surface-variant">
-          Real feedback from your customers, shown as written. Optional.
+          {t('customerReviewsDescription')}
         </p>
       </div>
-      {!supported && reviews.length > 0 && <UnsupportedNote templateName={templateName} what="customer reviews" />}
+      {!supported && reviews.length > 0 && <UnsupportedNote templateName={templateName} what={t('customerReviewsWhat')} />}
       {reviews.map((review, i) => (
         <div
           key={i}
@@ -390,20 +399,20 @@ function ReviewsCard({ reviews, supported, templateName, onChange }) {
             <input
               maxLength={100}
               className={INPUT_CLASS}
-              placeholder="Customer name"
+              placeholder={t('customerNamePlaceholder')}
               value={review.author}
               onChange={(e) => set(i, 'author', e.target.value)}
             />
             <input
               maxLength={100}
               className={INPUT_CLASS}
-              placeholder="City (optional)"
+              placeholder={t('cityOptionalPlaceholder')}
               value={review.city}
               onChange={(e) => set(i, 'city', e.target.value)}
             />
             <select
               className={SELECT_CLASS}
-              aria-label="Rating"
+              aria-label={t('ratingAria')}
               value={review.rating}
               onChange={(e) => set(i, 'rating', e.target.value)}
             >
@@ -415,7 +424,7 @@ function ReviewsCard({ reviews, supported, templateName, onChange }) {
             </select>
             <WizardButton
               variant="iconDanger"
-              aria-label={`Remove review ${i + 1}`}
+              aria-label={t('removeReviewAria', { number: i + 1 })}
               onClick={() => onChange(reviews.filter((_, j) => j !== i))}
             >
               <span className="material-symbols-outlined text-login-body-lg" aria-hidden="true">
@@ -427,7 +436,7 @@ function ReviewsCard({ reviews, supported, templateName, onChange }) {
             rows={2}
             maxLength={1000}
             className={INPUT_CLASS}
-            placeholder="What the customer said"
+            placeholder={t('reviewPlaceholder')}
             value={review.body}
             onChange={(e) => set(i, 'body', e.target.value)}
           />
@@ -442,7 +451,7 @@ function ReviewsCard({ reviews, supported, templateName, onChange }) {
           <span className="material-symbols-outlined text-login-body-lg" aria-hidden="true">
             add
           </span>
-          <span>Add review</span>
+          <span>{t('addReview')}</span>
         </WizardButton>
       </div>
     </section>
@@ -451,19 +460,20 @@ function ReviewsCard({ reviews, supported, templateName, onChange }) {
 
 // Related products: chosen by the admin, in order. Empty = other products of the same category.
 function RelatedCard({ productId, relatedIds, supported, templateName, onChange }) {
+  const { lang: uiLang, t } = useAdminLang()
   const all = useQuery({ queryKey: ['products'], queryFn: () => api('/admin/products') })
   const byId = Object.fromEntries((all.data ?? []).map((p) => [p.id, p]))
   const choices = (all.data ?? []).filter((p) => p.id !== productId && !relatedIds.includes(p.id))
   return (
     <section className={`${CARD_CLASS} flex flex-col gap-login-gutter-md`}>
       <div className="flex flex-col gap-login-gutter-xs">
-        <h2 className="font-login-headline text-login-headline-md text-login-on-surface">Related products</h2>
+        <h2 className="font-login-headline text-login-headline-md text-login-on-surface">{t('relatedProducts')}</h2>
         <p className="font-login-body text-login-body-md text-login-on-surface-variant">
-          Up to {MAX_RELATED}. Leave empty to show other published products of the same category. Drafts are never shown.
+          {t('relatedProductsDescription', { max: MAX_RELATED })}
         </p>
       </div>
       {!supported && relatedIds.length > 0 && (
-        <UnsupportedNote templateName={templateName} what="related products" />
+        <UnsupportedNote templateName={templateName} what={t('relatedProductsWhat')} />
       )}
       {relatedIds.length > 0 && (
         <ul className="flex flex-col divide-y divide-login-outline-variant overflow-hidden rounded-login-md border border-login-outline-variant bg-login-surface-container">
@@ -484,18 +494,18 @@ function RelatedCard({ productId, relatedIds, supported, templateName, onChange 
                   />
                 )}
                 <span className="min-w-0 flex-1 truncate font-login-body text-login-body-md text-login-on-surface">
-                  {p ? displayName(p.names) : `#${id}`}
+                  {p ? displayName(p.names, uiLang) : `#${id}`}
                 </span>
                 {p?.status === 'DRAFT' && (
                   <span className="inline-flex shrink-0 items-center rounded-login-full border border-login-muted-taupe px-login-gutter-sm py-0.5 font-login-mono text-login-mono-sm text-login-warm-chestnut">
-                    Draft · hidden
+                    {t('draftHidden')}
                   </span>
                 )}
                 <WizardButton
                   variant="icon"
                   className="h-8 w-8"
-                  aria-label="Move up"
-                  title="Move up"
+                  aria-label={t('moveUp')}
+                  title={t('moveUp')}
                   disabled={i === 0}
                   onClick={() =>
                     onChange(relatedIds.map((x, j) => (j === i - 1 ? id : j === i ? relatedIds[i - 1] : x)))
@@ -508,8 +518,8 @@ function RelatedCard({ productId, relatedIds, supported, templateName, onChange 
                 <WizardButton
                   variant="iconDanger"
                   className="h-8 w-8"
-                  aria-label="Remove"
-                  title="Remove"
+                  aria-label={t('remove')}
+                  title={t('remove')}
                   onClick={() => onChange(relatedIds.filter((x) => x !== id))}
                 >
                   <span className="material-symbols-outlined text-login-body-lg" aria-hidden="true">
@@ -526,13 +536,13 @@ function RelatedCard({ productId, relatedIds, supported, templateName, onChange 
         value=""
         disabled={relatedIds.length >= MAX_RELATED || choices.length === 0}
         onChange={(e) => e.target.value && onChange([...relatedIds, Number(e.target.value)])}
-        aria-label="Add a related product"
+        aria-label={t('addRelatedProductAria')}
       >
-        <option value="">{choices.length === 0 ? 'No other products' : '+ Add a related product…'}</option>
+        <option value="">{choices.length === 0 ? t('noOtherProducts') : t('addRelatedProduct')}</option>
         {choices.map((p) => (
           <option key={p.id} value={p.id}>
-            {displayName(p.names)}
-            {p.status === 'DRAFT' ? ' (draft)' : ''}
+            {displayName(p.names, uiLang)}
+            {p.status === 'DRAFT' ? ` (${t('draftLower')})` : ''}
           </option>
         ))}
       </select>
@@ -542,6 +552,7 @@ function RelatedCard({ productId, relatedIds, supported, templateName, onChange 
 
 // Template configuration: colour, visible sections and the template's own options.
 function DesignCard({ manifest, templateName, theme, onChange }) {
+  const { t } = useAdminLang()
   const custom = theme.primaryColor !== null
   const options = { ...defaultOptions(manifest), ...(theme.options?.[manifest.code] ?? {}) }
   const setOption = (key, value) =>
@@ -551,19 +562,19 @@ function DesignCard({ manifest, templateName, theme, onChange }) {
     <section className={`${CARD_CLASS} flex flex-col gap-login-gutter-lg`}>
       <div className="flex flex-col gap-login-gutter-xs">
         <h2 className="font-login-headline text-login-headline-md text-login-on-surface">
-          Page design · {templateName}
+          {t('pageDesign', { template: templateName })}
         </h2>
         <p className="font-login-body text-login-body-md text-login-on-surface-variant">
-          These settings change how the page looks, never the product data.
+          {t('pageDesignDescription')}
         </p>
       </div>
       <div className="grid gap-login-gutter-lg sm:grid-cols-2">
         <div className="flex flex-col gap-login-gutter-xs">
-          <span className="font-login-label text-login-label-lg text-login-on-surface">Main colour</span>
+          <span className="font-login-label text-login-label-lg text-login-on-surface">{t('mainColour')}</span>
           <div className="flex flex-wrap items-center gap-login-gutter-sm">
             <input
               type="color"
-              aria-label="Main colour"
+              aria-label={t('mainColour')}
               className="h-10 w-14 cursor-pointer rounded-login-md border border-login-outline-variant bg-login-surface p-1 disabled:cursor-not-allowed disabled:opacity-50"
               value={theme.primaryColor ?? manifest.defaultColor}
               disabled={!custom}
@@ -578,14 +589,14 @@ function DesignCard({ manifest, templateName, theme, onChange }) {
                   onChange({ ...theme, primaryColor: e.target.checked ? manifest.defaultColor : null })
                 }
               />
-              Custom colour{' '}
-              {!custom && <span className="text-login-warm-chestnut">(template default)</span>}
+              {t('customColour')}{' '}
+              {!custom && <span className="text-login-warm-chestnut">{t('templateDefault')}</span>}
             </label>
           </div>
         </div>
         <div className="flex flex-col gap-login-gutter-xs">
           <span className="font-login-label text-login-label-lg text-login-on-surface">
-            Sections shown on the page
+            {t('sectionsShown')}
           </span>
           <div className="flex flex-wrap gap-x-login-gutter-md gap-y-login-gutter-xs">
             {SECTIONS.filter((s) => manifest.sections.includes(s.key)).map((s) => (
@@ -599,18 +610,18 @@ function DesignCard({ manifest, templateName, theme, onChange }) {
                   checked={theme[s.flag] !== false}
                   onChange={(e) => onChange({ ...theme, [s.flag]: e.target.checked })}
                 />
-                {s.label}
+                {sectionLabel(t, s.key)}
               </label>
             ))}
           </div>
         </div>
         {manifest.options.map((option) => (
           <div key={option.key} className="flex flex-col gap-login-gutter-xs">
-            <span className="font-login-label text-login-label-lg text-login-on-surface">{option.label}</span>
+            <span className="font-login-label text-login-label-lg text-login-on-surface">{templateOptionLabel(t, option.key)}</span>
             <div
               className="flex flex-wrap gap-0.5 rounded-login-full border border-login-outline-variant bg-login-surface-container p-1"
               role="radiogroup"
-              aria-label={option.label}
+              aria-label={templateOptionLabel(t, option.key)}
             >
               {option.choices.map((choice) => {
                 const selected = options[option.key] === choice.value
@@ -627,7 +638,7 @@ function DesignCard({ manifest, templateName, theme, onChange }) {
                         : 'text-login-on-surface-variant hover:text-login-on-surface'
                     }`}
                   >
-                    {choice.label}
+                    {templateChoiceLabel(t, option.key, choice.value)}
                   </button>
                 )
               })}

@@ -3,12 +3,13 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { api } from '../../lib/api'
 import { displayName } from '../../lib/langs'
+import { useAdminLang } from '../adminLangContext'
 import { Card, ErrorMessage, headerSelectClass, Loading, PageHeader } from '../ui'
 
 const PERIODS = [
-  { days: 7, label: 'Last 7 days' },
-  { days: 30, label: 'Last 30 days' },
-  { days: 90, label: 'Last 90 days' },
+  { days: 7, key: 'last7Days' },
+  { days: 30, key: 'last30Days' },
+  { days: 90, key: 'last90Days' },
 ]
 
 // YYYY-MM-DD in the browser's local time.
@@ -21,6 +22,7 @@ function percent(rate) {
 }
 
 export default function StatsPage() {
+  const { lang, t } = useAdminLang()
   const [days, setDays] = useState(30)
   const to = new Date()
   const from = new Date(to)
@@ -36,13 +38,13 @@ export default function StatsPage() {
   return (
     <>
       <PageHeader
-        title="Statistics"
-        description="Track visits, orders and conversion across your products."
+        title={t('statsTitle')}
+        description={t('statsDescription')}
         className="mb-6"
       >
-        <select aria-label="Period" className={headerSelectClass} value={days} onChange={(e) => setDays(Number(e.target.value))}>
+        <select aria-label={t('period')} className={headerSelectClass} value={days} onChange={(e) => setDays(Number(e.target.value))}>
           {PERIODS.map((p) => (
-            <option key={p.days} value={p.days}>{p.label}</option>
+            <option key={p.days} value={p.days}>{t(p.key)}</option>
           ))}
         </select>
       </PageHeader>
@@ -53,45 +55,45 @@ export default function StatsPage() {
       ) : stats.data && (
         <div className="space-y-6">
           <div className="grid grid-cols-3 gap-3">
-            <Total label="Visits" value={stats.data.visits} />
-            <Total label="Orders" value={stats.data.orders} />
-            <Total label="Conversion" value={percent(stats.data.conversionRate)} />
+            <Total label={t('visits')} value={stats.data.visits} />
+            <Total label={t('orders')} value={stats.data.orders} />
+            <Total label={t('conversion')} value={percent(stats.data.conversionRate)} />
           </div>
 
           <Card className="overflow-x-auto p-0">
-            <table className="w-full min-w-[32rem] text-left text-sm">
+            <table className="w-full min-w-[32rem] text-start text-sm">
               <thead className="border-b border-slate-200 text-xs uppercase text-slate-500">
                 <tr>
-                  <th className="px-4 py-3 font-medium">Product</th>
-                  <th className="px-4 py-3 text-right font-medium">Visits</th>
-                  <th className="px-4 py-3 text-right font-medium">Orders</th>
-                  <th className="px-4 py-3 text-right font-medium">Units</th>
-                  <th className="px-4 py-3 text-right font-medium">Conversion</th>
+                  <th className="px-4 py-3 font-medium">{t('product')}</th>
+                  <th className="px-4 py-3 text-end font-medium">{t('visits')}</th>
+                  <th className="px-4 py-3 text-end font-medium">{t('orders')}</th>
+                  <th className="px-4 py-3 text-end font-medium">{t('units')}</th>
+                  <th className="px-4 py-3 text-end font-medium">{t('conversion')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {stats.data.products.length === 0 && (
-                  <tr><td colSpan={5} className="px-4 py-6 text-center text-slate-500">No published products yet.</td></tr>
+                  <tr><td colSpan={5} className="px-4 py-6 text-center text-slate-500">{t('noPublishedProducts')}</td></tr>
                 )}
                 {stats.data.products.map((p) => (
                   <tr key={p.productId}>
                     <td className="px-4 py-3">
                       <Link to={`/admin/products/${p.productId}`} className="font-medium text-slate-900 hover:underline">
-                        {displayName(p.names)}
+                        {displayName(p.names, lang)}
                       </Link>
-                      {p.status !== 'PUBLISHED' && <span className="ml-2 text-xs text-slate-500">(draft)</span>}
+                      {p.status !== 'PUBLISHED' && <span className="ms-2 text-xs text-slate-500">({t('draftLower')})</span>}
                     </td>
-                    <td className="px-4 py-3 text-right tabular-nums">{p.visits}</td>
-                    <td className="px-4 py-3 text-right tabular-nums">{p.orders}</td>
-                    <td className="px-4 py-3 text-right tabular-nums">{p.units}</td>
-                    <td className="px-4 py-3 text-right tabular-nums">{percent(p.conversionRate)}</td>
+                    <td className="px-4 py-3 text-end tabular-nums">{p.visits}</td>
+                    <td className="px-4 py-3 text-end tabular-nums">{p.orders}</td>
+                    <td className="px-4 py-3 text-end tabular-nums">{p.units}</td>
+                    <td className="px-4 py-3 text-end tabular-nums">{percent(p.conversionRate)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </Card>
           <p className="text-xs text-slate-500">
-            {stats.data.from} → {stats.data.to}. A visit is one browser session on a product page; orders count every order placed, whatever its status.
+            {t('statsFootnote', { from: stats.data.from, to: stats.data.to })}
           </p>
         </div>
       )}

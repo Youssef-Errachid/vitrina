@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { api } from '../../lib/api'
 import { hasTemplate } from '../../store/templates/registry'
+import { useAdminLang } from '../adminLangContext'
 import { ErrorMessage, PageHeader } from '../ui'
 import MediaManager from './MediaManager'
 import ProductEditor from './ProductEditor'
@@ -10,10 +11,10 @@ import PublishStep from './PublishStep'
 import TemplateGallery from './TemplateGallery'
 
 const STEPS = [
-  { key: 'template', label: 'Template', sub: 'CHOOSE LAYOUT' },
-  { key: 'info', label: 'Information', sub: 'COPY & PRICING' },
-  { key: 'images', label: 'Images', sub: 'STUDIO MEDIA' },
-  { key: 'preview', label: 'Preview & publish', sub: 'GO LIVE' },
+  { key: 'template', labelKey: 'stepTemplate', subKey: 'stepTemplateSub' },
+  { key: 'info', labelKey: 'stepInfo', subKey: 'stepInfoSub' },
+  { key: 'images', labelKey: 'stepImages', subKey: 'stepImagesSub' },
+  { key: 'preview', labelKey: 'stepPreview', subKey: 'stepPreviewSub' },
 ]
 
 const ERROR_CLASS =
@@ -29,6 +30,7 @@ const DANGER_PILL_CLASS =
 // Existing product: any step, any time; the template can be switched without touching product data.
 // The current step is in ?step= (and the chosen template of a new product in ?template=), so reloads keep it.
 export default function ProductFormPage() {
+  const { t } = useAdminLang()
   const { id } = useParams()
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
@@ -93,7 +95,7 @@ export default function ProductFormPage() {
       return
     }
     const live = product.data.status === 'PUBLISHED'
-    if (live && !confirm(`This product is published. Switch the live page to "${next.name}" now? All product data is kept.`)) return
+    if (live && !confirm(t('confirmSwitchLive', { name: next.name }))) return
     switchTemplate.mutate(next)
   }
 
@@ -103,29 +105,25 @@ export default function ProductFormPage() {
       product.data?.translations?.fr?.name ||
       product.data?.translations?.ar?.name ||
       product.data?.slug
-    if (!confirm(`Delete the product "${name}"? This cannot be undone.`)) return
+    if (!confirm(t('confirmDeleteProduct', { name }))) return
     remove.mutate()
   }
 
   return (
     <div className="flex flex-col gap-login-gutter-lg">
       <PageHeader
-        title={id ? 'Edit product' : 'New product'}
-        description={
-          id
-            ? 'Update your product listing; switching template keeps all product data.'
-            : 'Select a storefront layout and configure your product listing step by step.'
-        }
+        title={id ? t('editProductTitle') : t('newProductTitle')}
+        description={id ? t('editProductDescription') : t('newProductDescription')}
       >
         <Link
           to="/admin/products"
           className={OUTLINED_PILL_CLASS}
-          onClick={(e) => dirty && !confirm('Leave without saving your changes?') && e.preventDefault()}
+          onClick={(e) => dirty && !confirm(t('confirmLeaveUnsaved')) && e.preventDefault()}
         >
-          <span className="material-symbols-outlined text-login-title-lg" aria-hidden="true">
+          <span className="material-symbols-outlined text-login-title-lg rtl:rotate-180" aria-hidden="true">
             arrow_back
           </span>
-          <span>All products</span>
+          <span>{t('allProducts')}</span>
         </Link>
         {id && product.data && (
           <button
@@ -137,7 +135,7 @@ export default function ProductFormPage() {
             <span className="material-symbols-outlined text-login-title-lg" aria-hidden="true">
               delete
             </span>
-            <span>{remove.isPending ? 'Deleting…' : 'Delete product'}</span>
+            <span>{remove.isPending ? t('deleting') : t('deleteProduct')}</span>
           </button>
         )}
       </PageHeader>
@@ -146,17 +144,17 @@ export default function ProductFormPage() {
       <ErrorMessage error={remove.error} className={ERROR_CLASS} />
       {!error && loading && (
         <p role="status" className="py-login-section text-center font-login-body text-login-body-md text-login-warm-chestnut">
-          Loading…
+          {t('loading')}
         </p>
       )}
       {!error && !loading && categories.data.length === 0 && (
         <p className="font-login-body text-login-body-md text-login-on-surface-variant">
-          Create a category first:{' '}
+          {t('createCategoryFirst')}{' '}
           <Link
             className="rounded-login-sm font-semibold text-login-roasted-umber underline underline-offset-4 decoration-login-accent hover:text-login-espresso focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-login-accent"
             to="/admin/categories"
           >
-            Categories
+            {t('categoriesLink')}
           </Link>
           .
         </p>
@@ -170,32 +168,30 @@ export default function ProductFormPage() {
               <div className="flex flex-col justify-between gap-login-gutter-md sm:flex-row sm:items-end">
                 <div className="flex flex-col gap-login-gutter-xs">
                   <h2 className="font-login-headline text-login-headline-md text-login-on-surface">
-                    {id ? 'Change template' : 'Choose a template'}
+                    {id ? t('changeTemplateTitle') : t('chooseTemplateTitle')}
                   </h2>
                   <p className="font-login-body text-login-body-md text-login-on-surface-variant">
-                    Each template is a complete page design. {id
-                      ? 'Switching keeps all product data: texts, translations, prices, images, features, FAQ and reviews.'
-                      : 'You can change it at any time, even after publishing.'}
+                    {id ? t('templateDescriptionChange') : t('templateDescriptionNew')}
                   </p>
                 </div>
                 <span className="inline-flex shrink-0 items-center gap-login-gutter-xs self-start rounded-login-full border border-login-outline-variant bg-login-surface px-login-gutter-md py-login-gutter-xs font-login-mono text-login-mono-sm text-login-warm-chestnut tabular-nums sm:self-auto">
                   <span className="h-1.5 w-1.5 rounded-login-full bg-login-accent" aria-hidden="true"></span>
-                  {available.length} {available.length === 1 ? 'template' : 'templates'} available
+                  {t('templateCount', { count: available.length })}
                 </span>
               </div>
               <ErrorMessage error={switchTemplate.error} className={ERROR_CLASS} />
               {switched && (
                 <div
                   role="status"
-                  className="rounded-login-md border-l-4 border-login-accent bg-login-warm-sand px-login-gutter-md py-login-gutter-sm font-login-body text-login-body-md text-login-espresso"
+                  className="rounded-login-md border-s-4 border-login-accent bg-login-warm-sand px-login-gutter-md py-login-gutter-sm font-login-body text-login-body-md text-login-espresso"
                 >
-                  Template changed to {switched}. All product data was kept.{' '}
+                  {t('templateChanged', { name: switched })}{' '}
                   <button
                     type="button"
                     className="rounded-login-sm font-semibold underline underline-offset-4 decoration-login-accent hover:text-login-roasted-umber focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-login-accent"
                     onClick={() => goTo('preview')}
                   >
-                    See the preview
+                    {t('seePreview')}
                   </button>
                 </div>
               )}
@@ -203,7 +199,7 @@ export default function ProductFormPage() {
                 templates={available}
                 selectedCode={templateCode}
                 busy={switchTemplate.isPending}
-                selectLabel={id ? 'Switch to this template' : 'Use this template'}
+                selectLabel={id ? t('switchToTemplate') : t('useTemplate')}
                 onSelect={selectTemplate}
               />
             </section>
@@ -231,7 +227,7 @@ export default function ProductFormPage() {
               <div className="flex justify-end">
                 <button type="button" onClick={() => goTo('preview')}
                         className="rounded-lg bg-login-primary px-login-gutter-md py-login-gutter-sm font-login-label text-login-label-lg text-login-on-primary transition-colors duration-login-state-change ease-login-state-change hover:bg-login-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-login-accent">
-                  Continue to preview →
+                  {t('continueToPreview')}
                 </button>
               </div>
             </>
@@ -248,6 +244,7 @@ export default function ProductFormPage() {
 }
 
 function Stepper({ current, reachable, onSelect }) {
+  const { t } = useAdminLang()
   const index = STEPS.findIndex((s) => s.key === current)
   return (
     <ol className="grid grid-cols-2 gap-login-gutter-md rounded-login-lg border border-login-outline-variant bg-login-surface px-login-gutter-lg py-5 shadow-sm md:grid-cols-4">
@@ -284,9 +281,9 @@ function Stepper({ current, reachable, onSelect }) {
                 )}
               </span>
               <span className="flex min-w-0 flex-col">
-                <span className="font-login-label text-login-label-lg text-login-on-surface">{s.label}</span>
+                <span className="font-login-label text-login-label-lg text-login-on-surface">{t(s.labelKey)}</span>
                 <span className="font-login-mono text-login-mono-sm uppercase tracking-[0.08em] text-login-warm-chestnut">
-                  {active ? 'ACTIVE STEP' : s.sub}
+                  {active ? t('activeStepLabel') : t(s.subKey)}
                 </span>
               </span>
             </button>

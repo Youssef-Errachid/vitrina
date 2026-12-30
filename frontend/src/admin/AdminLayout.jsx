@@ -5,12 +5,21 @@ import gsap from 'gsap'
 import { useGSAP } from '@gsap/react'
 import { clearToken } from '../lib/auth'
 import AdminHeader from './AdminHeader'
+import AdminLanguageProvider from './AdminLanguageProvider'
 
 const WELCOME_DURATION = 0.5
 const WELCOME_REDUCED_DURATION = 0.3
 const WELCOME_Y = 12
 
 export default function AdminLayout() {
+  return (
+    <AdminLanguageProvider>
+      <AdminLayoutContent />
+    </AdminLanguageProvider>
+  )
+}
+
+function AdminLayoutContent() {
   const navigate = useNavigate()
   const location = useLocation()
   const queryClient = useQueryClient()

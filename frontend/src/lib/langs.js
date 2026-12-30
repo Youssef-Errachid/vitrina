@@ -9,7 +9,8 @@ export function byLang(make) {
   return Object.fromEntries(LANGS.map((l) => [l.code, make(l.code)]))
 }
 
-// Name shown in admin lists: English first, then French, then Arabic.
-export function displayName(names) {
-  return names?.en || names?.fr || names?.ar || '—'
+// Name shown in admin lists: in the admin language when available,
+// then English, French and Arabic.
+export function displayName(names, lang) {
+  return (lang && names?.[lang]) || names?.en || names?.fr || names?.ar || '—'
 }

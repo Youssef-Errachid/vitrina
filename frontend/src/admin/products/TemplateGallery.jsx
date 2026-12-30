@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { getTemplate, hasTemplate } from '../../store/templates/registry'
 import { SECTIONS } from '../../store/templates/themes'
+import { useAdminLang } from '../adminLangContext'
+import { sectionLabel, templateBadge, templateDescription } from '../i18n'
 import { DevicePreview, ScaledFrame } from './DevicePreview'
 
 const OUTLINED_PILL_CLASS =
@@ -11,8 +13,10 @@ const PRIMARY_PILL_CLASS =
 
 // Template library: every template from the API (template table) that has a React component.
 // selectedCode: the product's current/selected template. onSelect(template) picks one.
-export default function TemplateGallery({ templates, selectedCode, onSelect, busy = false, selectLabel = 'Use this template' }) {
+export default function TemplateGallery({ templates, selectedCode, onSelect, busy = false, selectLabel }) {
+  const { lang, t } = useAdminLang()
   const [previewing, setPreviewing] = useState(null)
+  const actionLabel = selectLabel || t('useTemplate')
 
   return (
     <>
@@ -50,10 +54,10 @@ export default function TemplateGallery({ templates, selectedCode, onSelect, bus
                     />
                   ) : available ? (
                     <ScaledFrame
-                      src={`/admin/templates/${template.code}/demo?lang=en`}
+                      src={`/admin/templates/${template.code}/demo?lang=${lang}`}
                       width={1280}
                       height={800}
-                      title={`${template.name} thumbnail`}
+                      title={t('templatesThumbnailTitle', { name: template.name })}
                       interactive={false}
                       className="aspect-[16/10] overflow-hidden"
                       frameClassName={`rounded-login-md border ${frameInnerClass}`}
@@ -64,13 +68,13 @@ export default function TemplateGallery({ templates, selectedCode, onSelect, bus
                         isDarkFrame ? 'text-login-warm-sand' : 'text-login-warm-chestnut'
                       }`}
                     >
-                      No preview
+                      {t('templatesNoPreview')}
                     </div>
                   )}
                 </div>
                 {selected && (
                   <span className="absolute start-4 top-4 z-10 rounded-login-full bg-login-espresso px-login-gutter-sm py-login-gutter-xs font-login-label text-login-label-sm text-login-ivory-cream shadow-sm">
-                    ✓ Selected
+                    {t('selected')}
                   </span>
                 )}
               </div>
@@ -85,23 +89,23 @@ export default function TemplateGallery({ templates, selectedCode, onSelect, bus
                   </span>
                   {manifest?.badge && (
                     <span className="ms-auto rounded-login-full border border-login-muted-taupe bg-login-warm-sand px-login-gutter-sm py-0.5 font-login-mono text-login-mono-sm uppercase tracking-wider text-login-espresso">
-                      {manifest.badge}
+                      {templateBadge(t, manifest.code)}
                     </span>
                   )}
                 </div>
 
                 <p className="font-login-body text-login-body-md text-login-on-surface-variant text-pretty">
-                  {manifest?.description ?? template.description}
+                  {manifest ? templateDescription(t, manifest.code) : template.description}
                 </p>
 
                 {manifest && supportedSections.length > 0 && (
-                  <ul className="flex flex-wrap gap-login-gutter-xs" aria-label="Sections">
+                  <ul className="flex flex-wrap gap-login-gutter-xs" aria-label={t('templatesSections')}>
                     {supportedSections.map((s) => (
                       <li
                         key={s.key}
                         className="rounded-login-full border border-login-outline-variant bg-login-surface-container px-login-gutter-sm py-0.5 font-login-label text-login-label-sm text-login-on-surface-variant"
                       >
-                        {s.label}
+                        {sectionLabel(t, s.key)}
                       </li>
                     ))}
                   </ul>
@@ -109,7 +113,7 @@ export default function TemplateGallery({ templates, selectedCode, onSelect, bus
 
                 {!available && (
                   <p className="font-login-body text-login-body-md text-login-error">
-                    This template has no component in this version.
+                    {t('templatesUnavailable')}
                   </p>
                 )}
 
@@ -123,7 +127,7 @@ export default function TemplateGallery({ templates, selectedCode, onSelect, bus
                     <span className="material-symbols-outlined text-login-body-lg" aria-hidden="true">
                       visibility
                     </span>
-                    <span>Preview</span>
+                    <span>{t('preview')}</span>
                   </button>
                   <button
                     type="button"
@@ -136,11 +140,11 @@ export default function TemplateGallery({ templates, selectedCode, onSelect, bus
                     }`}
                   >
                     {selected ? (
-                      '✓ Selected'
+                      t('selected')
                     ) : (
                       <>
-                        <span>{selectLabel}</span>
-                        <span className="material-symbols-outlined text-login-body-lg" aria-hidden="true">
+                        <span>{actionLabel}</span>
+                        <span className="material-symbols-outlined text-login-body-lg rtl:rotate-180" aria-hidden="true">
                           arrow_forward
                         </span>
                       </>
@@ -158,7 +162,7 @@ export default function TemplateGallery({ templates, selectedCode, onSelect, bus
           template={previewing}
           selected={previewing.code === selectedCode}
           busy={busy}
-          selectLabel={selectLabel}
+          selectLabel={actionLabel}
           onClose={() => setPreviewing(null)}
           onSelect={() => {
             setPreviewing(null)
@@ -171,6 +175,7 @@ export default function TemplateGallery({ templates, selectedCode, onSelect, bus
 }
 
 function PreviewModal({ template, selected, busy, selectLabel, onClose, onSelect }) {
+  const { t } = useAdminLang()
   const panelRef = useRef(null)
 
   useEffect(() => {
@@ -192,7 +197,7 @@ function PreviewModal({ template, selected, busy, selectLabel, onClose, onSelect
       className="fixed inset-0 z-50 overflow-y-auto bg-login-espresso/70 p-3 backdrop-blur-sm sm:p-6"
       role="dialog"
       aria-modal="true"
-      aria-label={`${template.name} preview`}
+      aria-label={t('templatesPreviewTitle', { name: template.name })}
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
@@ -206,15 +211,15 @@ function PreviewModal({ template, selected, busy, selectLabel, onClose, onSelect
               {template.name}
             </h2>
             <p className="font-login-body text-login-body-md text-login-on-surface-variant">
-              Sample content. Your product’s own text and images will be used.
+              {t('templatesSampleNote')}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-login-gutter-sm">
-            <button type="button" onClick={onClose} aria-label="Close preview" className={OUTLINED_PILL_CLASS}>
+            <button type="button" onClick={onClose} aria-label={t('templatesClosePreview')} className={OUTLINED_PILL_CLASS}>
               <span className="material-symbols-outlined text-login-body-lg" aria-hidden="true">
                 close
               </span>
-              <span>Close</span>
+              <span>{t('close')}</span>
             </button>
             <button
               type="button"
@@ -227,11 +232,11 @@ function PreviewModal({ template, selected, busy, selectLabel, onClose, onSelect
               }`}
             >
               {selected ? (
-                '✓ Selected'
+                t('selected')
               ) : (
                 <>
                   <span>{selectLabel}</span>
-                  <span className="material-symbols-outlined text-login-body-lg" aria-hidden="true">
+                  <span className="material-symbols-outlined text-login-body-lg rtl:rotate-180" aria-hidden="true">
                     arrow_forward
                   </span>
                 </>
@@ -239,7 +244,7 @@ function PreviewModal({ template, selected, busy, selectLabel, onClose, onSelect
             </button>
           </div>
         </div>
-        <DevicePreview path={`/admin/templates/${template.code}/demo`} title={`${template.name} preview`} />
+        <DevicePreview path={`/admin/templates/${template.code}/demo`} title={t('templatesPreviewTitle', { name: template.name })} />
       </div>
     </div>
   )

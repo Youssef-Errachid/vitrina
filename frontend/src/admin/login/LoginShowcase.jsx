@@ -1,7 +1,9 @@
 import loginArch from '../../assets/login-arch.webp'
 import vitrenaLogo from '../../assets/vitrenaLogo.png'
+import { useAdminLang } from '../adminLangContext'
 
 export default function LoginShowcase() {
+  const { t } = useAdminLang()
   const year = new Date().getFullYear()
 
   return (
@@ -12,7 +14,7 @@ export default function LoginShowcase() {
       {/* Atmospheric Boutique Arch Backdrop */}
       <img
         src={loginArch}
-        alt="Minimalist luxury boutique archway in warm walnut and travertine"
+        alt={t('loginImageAlt')}
         data-anim="arch"
         className="absolute inset-0 w-full h-full object-cover object-center"
       />
@@ -46,7 +48,7 @@ export default function LoginShowcase() {
             data-anim="showcase-heading"
             className="w-fit font-login-display text-login-display-lg-mobile lg:text-login-display-lg text-login-ivory-cream text-balance"
           >
-            Welcome <em className="italic font-medium text-login-warm-sand">back.</em>
+            {t('welcome')} <em className="italic font-medium text-login-warm-sand">{t('welcomeAccent')}</em>
           </h2>
           <div
             data-anim="showcase-gold-bar"
@@ -58,13 +60,13 @@ export default function LoginShowcase() {
               data-anim="showcase-paragraph"
               className="col-start-1 row-start-1 font-login-body text-login-body-lg text-login-warm-sand text-pretty max-w-prose"
             >
-              Your products, orders and store are exactly where you left them.
+              {t('welcomeBackMessage')}
             </p>
             <p
               data-anim="showcase-opening"
               className="col-start-1 row-start-1 self-start font-login-mono text-login-mono-sm text-login-warm-sand opacity-0"
             >
-              Opening your store…
+              {t('openingStore')}
             </p>
           </div>
         </div>
@@ -76,7 +78,7 @@ export default function LoginShowcase() {
         >
           <div className="flex items-center gap-login-gutter-sm">
             <span className="w-2 h-2 rounded-login-full bg-login-warm-sand" aria-hidden="true"></span>
-            <span className="font-login-mono text-login-mono-sm text-login-warm-sand">Store admin</span>
+            <span className="font-login-mono text-login-mono-sm text-login-warm-sand">{t('storeAdmin')}</span>
           </div>
           <span className="font-login-mono text-login-mono-sm text-login-warm-sand">© {year}</span>
         </div>
