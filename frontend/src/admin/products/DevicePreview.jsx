@@ -1,10 +1,11 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { STORE_LANGS } from '../../store/i18n'
+import { useAdminLang } from '../adminLangContext'
 
 const DEVICES = [
-  { key: 'mobile', label: 'Mobile', width: 390, height: 780 },
-  { key: 'tablet', label: 'Tablet', width: 820, height: 900 },
-  { key: 'desktop', label: 'Desktop', width: 1280, height: 860 },
+  { key: 'mobile', labelKey: 'deviceMobile', width: 390, height: 780 },
+  { key: 'tablet', labelKey: 'deviceTablet', width: 820, height: 900 },
+  { key: 'desktop', labelKey: 'deviceDesktop', width: 1280, height: 860 },
 ]
 
 function useWidth(ref) {
@@ -51,21 +52,22 @@ const SEGMENTED_BUTTON_CLASS =
 
 // Device and language switcher around a ScaledFrame. `path` must not contain a query string.
 export function DevicePreview({ path, title, reloadKey, toolbarExtra }) {
+  const { t } = useAdminLang()
   const [device, setDevice] = useState('mobile')
   const [lang, setLang] = useState('fr')
   const current = DEVICES.find((d) => d.key === device)
   return (
     <div className="space-y-login-gutter-md">
       <div className="flex flex-wrap items-center gap-login-gutter-sm">
-        <div className={SEGMENTED_GROUP_CLASS} role="group" aria-label="Device">
+        <div className={SEGMENTED_GROUP_CLASS} role="group" aria-label={t('device')}>
           {DEVICES.map((d) => (
             <button key={d.key} type="button" aria-pressed={device === d.key} onClick={() => setDevice(d.key)}
                     className={`${SEGMENTED_BUTTON_CLASS} ${device === d.key ? 'bg-login-surface text-login-on-surface shadow-sm' : 'text-login-on-surface-variant hover:text-login-on-surface'}`}>
-              {d.label}
+              {t(d.labelKey)}
             </button>
           ))}
         </div>
-        <div className={SEGMENTED_GROUP_CLASS} role="group" aria-label="Language">
+        <div className={SEGMENTED_GROUP_CLASS} role="group" aria-label={t('language')}>
           {STORE_LANGS.map((l) => (
             <button key={l.code} type="button" aria-pressed={lang === l.code} onClick={() => setLang(l.code)}
                     className={`${SEGMENTED_BUTTON_CLASS} ${lang === l.code ? 'bg-login-surface text-login-on-surface shadow-sm' : 'text-login-on-surface-variant hover:text-login-on-surface'}`}>

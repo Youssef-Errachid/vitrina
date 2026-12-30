@@ -1,6 +1,7 @@
 // Product <-> admin form state <-> API request. Shared by the information step and the publish step.
 import { byLang, LANGS } from '../../lib/langs'
 import { DEFAULT_THEME } from '../../store/templates/themes'
+import { adminLangLabel } from '../i18n'
 
 // Same limits as the backend (MediaService.MAX_IMAGES, ProductRequest).
 export const MAX_IMAGES = 5
@@ -80,16 +81,23 @@ export function requestFromProduct(product, status) {
 }
 
 // Every text must exist in all three languages (the backend rejects the product otherwise).
-export function findMissing(form) {
+export function findMissing(form, t) {
   for (const lang of LANGS) {
     const l = lang.code
-    if (!form.translations[l].name.trim()) return { lang: l, message: `The name is missing in ${lang.label}.` }
+    const language = adminLangLabel(t, l)
+    if (!form.translations[l].name.trim()) {
+      return { lang: l, message: t('nameMissingLang', { language }) }
+    }
     const f = form.features.findIndex((feature) => !feature[l].trim())
-    if (f >= 0) return { lang: l, message: `Feature ${f + 1} is missing in ${lang.label}.` }
+    if (f >= 0) {
+      return { lang: l, message: t('featureMissingLang', { number: f + 1, language }) }
+    }
     const q = form.faqs.findIndex((faq) => !faq[l].question.trim() || !faq[l].answer.trim())
-    if (q >= 0) return { lang: l, message: `FAQ ${q + 1} is incomplete in ${lang.label}.` }
+    if (q >= 0) {
+      return { lang: l, message: t('faqIncompleteLang', { number: q + 1, language }) }
+    }
   }
   const r = form.reviews.findIndex((review) => !review.author.trim() || !review.body.trim())
-  if (r >= 0) return { message: `Review ${r + 1} needs a name and a text.` }
+  if (r >= 0) return { message: t('reviewNeedsNameAndText', { number: r + 1 }) }
   return null
 }

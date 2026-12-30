@@ -2,17 +2,10 @@ import { useContext, useEffect, useRef } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { ArrowLeft, Home, LayoutDashboard } from 'lucide-react'
 import { LangContext } from '../store/langContext'
-import { translate } from '../store/i18n'
 import StoreHeader from '../store/StoreHeader'
+import { useAdminLang } from '../admin/adminLangContext'
 import ArchIllustration from './ArchIllustration'
 import useNotFoundMotion from './useNotFoundMotion'
-
-const ADMIN_COPY = {
-  eyebrow: 'Error 404',
-  title: 'Page not found',
-  text: "The page you're looking for has moved, or never existed.",
-  cta: 'Back to orders',
-}
 
 const FOCUS_RING =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-login-accent focus-visible:ring-offset-2'
@@ -38,8 +31,9 @@ export default function NotFound({ variant = 'page' }) {
   const navigate = useNavigate()
   const location = useLocation()
   const langContext = useContext(LangContext)
-  const lang = isAdmin ? 'en' : (langContext?.lang ?? 'en')
-  const t = isAdmin ? (key, vars) => translate('en', key, vars) : langContext.t
+  const { lang: adminLang, t: adminT } = useAdminLang()
+  const lang = isAdmin ? adminLang : (langContext?.lang ?? 'en')
+  const t = isAdmin ? adminT : langContext.t
   const canGoBack = !isAdmin && previousEntryIsOnSite(location)
 
   useNotFoundMotion(rootRef, { variant, lang })
@@ -47,7 +41,7 @@ export default function NotFound({ variant = 'page' }) {
   // Keep the document metadata aligned with the 404 state while mounted.
   useEffect(() => {
     const previousTitle = document.title
-    document.title = isAdmin ? 'Page not found · Vitrina Admin' : '404 · Vitrina'
+    document.title = isAdmin ? adminT('adminNotFoundDocTitle') : '404 · Vitrina'
 
     const existing = document.head.querySelector('meta[name="robots"]')
     const previousContent = existing?.getAttribute('content')
@@ -67,7 +61,7 @@ export default function NotFound({ variant = 'page' }) {
         meta.remove()
       }
     }
-  }, [isAdmin])
+  }, [isAdmin, adminT])
 
   // Move focus to the heading once on mount so assistive tech announces it.
   useEffect(() => {
@@ -75,7 +69,11 @@ export default function NotFound({ variant = 'page' }) {
   }, [])
 
   const copy = isAdmin
-    ? ADMIN_COPY
+    ? {
+        eyebrow: t('adminNotFoundEyebrow'),
+        title: t('adminNotFoundTitle'),
+        text: t('adminNotFoundText'),
+      }
     : {
         eyebrow: t('error404'),
         title: t(isProduct ? 'notFoundTitleProduct' : 'notFoundTitlePage'),
@@ -112,7 +110,7 @@ export default function NotFound({ variant = 'page' }) {
           className={`inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-login-full bg-login-espresso px-6 py-2.5 font-login-label text-login-label-lg text-login-ivory-cream transition-colors duration-login-state-change ease-login-state-change hover:bg-login-primary-container focus-visible:ring-offset-login-surface-container sm:w-auto ${FOCUS_RING}`}
         >
           <LayoutDashboard size={16} aria-hidden="true" />
-          <span>{ADMIN_COPY.cta}</span>
+          <span>{t('adminNotFoundCta')}</span>
         </Link>
       ) : (
         <>
@@ -169,14 +167,14 @@ export default function NotFound({ variant = 'page' }) {
             data-nf="eyebrow"
             className="font-login-mono text-login-mono-sm uppercase tracking-[0.18em] text-login-warm-chestnut"
           >
-            {ADMIN_COPY.eyebrow}
+            {copy.eyebrow}
           </p>
           {heading}
           <p
             data-nf="text"
             className="max-w-sm font-login-body text-login-body-lg text-login-roasted-umber"
           >
-            {ADMIN_COPY.text}
+            {copy.text}
           </p>
           {actions}
         </div>

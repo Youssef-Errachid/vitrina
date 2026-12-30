@@ -1,4 +1,6 @@
 // Shared controls for the product wizard steps, styled with the Vitrina design tokens.
+import { useAdminLang } from '../adminLangContext'
+import { adminLangLabel } from '../i18n'
 
 const FOCUS_RING =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-login-accent focus-visible:ring-offset-2 focus-visible:ring-offset-login-surface'
@@ -25,7 +27,7 @@ export const ERROR_CLASS =
 export const INPUT_CLASS =
   'w-full rounded-login-md border border-login-outline-variant bg-login-surface px-login-gutter-md py-login-gutter-sm font-login-body text-login-body-md text-login-on-surface placeholder:text-login-warm-chestnut/60 transition-colors duration-login-state-change ease-login-state-change focus:border-login-accent focus:outline-none focus:ring-2 focus:ring-login-accent/30 disabled:cursor-not-allowed disabled:opacity-60'
 
-export const SELECT_CLASS = `${INPUT_CLASS} login-select cursor-pointer pr-login-gutter-xl`
+export const SELECT_CLASS = `${INPUT_CLASS} login-select cursor-pointer pe-login-gutter-xl`
 
 export function WizardButton({ variant = 'primary', className = '', children, ...props }) {
   return (
@@ -56,6 +58,7 @@ export function Field({ label, hint, children }) {
 }
 
 export function LangTabs({ langs, active, onChange }) {
+  const { t } = useAdminLang()
   return (
     <div
       className="inline-flex flex-wrap items-center gap-0.5 self-start rounded-login-full border border-login-outline-variant bg-login-surface-container p-1"
@@ -76,7 +79,7 @@ export function LangTabs({ langs, active, onChange }) {
                 : 'text-login-on-surface-variant hover:text-login-on-surface'
             } ${FOCUS_RING}`}
           >
-            {l.code.toUpperCase()} · {l.label}
+            {l.code.toUpperCase()} · {adminLangLabel(t, l.code)}
           </button>
         )
       })}
@@ -85,6 +88,7 @@ export function LangTabs({ langs, active, onChange }) {
 }
 
 export function StatusBadge({ status }) {
+  const { t } = useAdminLang()
   const published = status === 'PUBLISHED'
   return (
     <span
@@ -94,15 +98,16 @@ export function StatusBadge({ status }) {
           : 'border-login-muted-taupe bg-transparent text-login-warm-chestnut'
       }`}
     >
-      {published ? 'Published' : 'Draft'}
+      {published ? t('published') : t('draft')}
     </span>
   )
 }
 
 export function UnsupportedNote({ templateName, what }) {
+  const { t } = useAdminLang()
   return (
-    <p className="rounded-login-md border-l-4 border-login-accent bg-login-warm-sand px-login-gutter-md py-login-gutter-sm font-login-body text-login-body-md text-login-espresso">
-      {templateName} does not show {what}. They are kept with the product and appear again with a template that does.
+    <p className="rounded-login-md border-s-4 border-login-accent bg-login-warm-sand px-login-gutter-md py-login-gutter-sm font-login-body text-login-body-md text-login-espresso">
+      {t('unsupportedNote', { template: templateName, what })}
     </p>
   )
 }
@@ -111,7 +116,7 @@ export function InlineAlert({ children }) {
   return (
     <div
       role="status"
-      className="flex items-center gap-login-gutter-xs rounded-login-md border-l-4 border-login-espresso bg-login-warm-sand px-login-gutter-md py-login-gutter-sm font-login-body text-login-body-md text-login-espresso"
+      className="flex items-center gap-login-gutter-xs rounded-login-md border-s-4 border-login-espresso bg-login-warm-sand px-login-gutter-md py-login-gutter-sm font-login-body text-login-body-md text-login-espresso"
     >
       {children}
     </div>

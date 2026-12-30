@@ -3,6 +3,8 @@ import { useMutation } from '@tanstack/react-query'
 import { Navigate, useLocation, useNavigate } from 'react-router'
 import { api } from '../lib/api'
 import { getToken, setToken } from '../lib/auth'
+import AdminLanguageProvider from './AdminLanguageProvider'
+import { useAdminLang } from './adminLangContext'
 import LoginForm from './login/LoginForm'
 import LoginShowcase from './login/LoginShowcase'
 import { useLoginSuccessAnimation } from './login/useLoginSuccessAnimation'
@@ -17,6 +19,15 @@ function withWelcomeParam(target) {
 }
 
 export default function LoginPage() {
+  return (
+    <AdminLanguageProvider>
+      <LoginPageContent />
+    </AdminLanguageProvider>
+  )
+}
+
+function LoginPageContent() {
+  const { t } = useAdminLang()
   const navigate = useNavigate()
   const location = useLocation()
   const scopeRef = useRef(null)
@@ -42,7 +53,7 @@ export default function LoginPage() {
   }
 
   const error =
-    login.error?.status === 401 ? new Error('Wrong email or password.') : login.error
+    login.error?.status === 401 ? new Error(t('wrongCredentials')) : login.error
 
   function handleSubmit() {
     if (login.isPending || login.isSuccess || successAnimating) return

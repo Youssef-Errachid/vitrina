@@ -2,6 +2,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { api } from '../../lib/api'
 import { LANGS } from '../../lib/langs'
+import { useAdminLang } from '../adminLangContext'
+import { adminLangLabel } from '../i18n'
 import { ErrorMessage } from '../ui'
 import { DevicePreview } from './DevicePreview'
 import { imageCount, requestFromProduct } from './productForm'
@@ -15,13 +17,28 @@ import {
 
 // Step 4 — the saved product (draft or published) rendered with its real template, then publish.
 export default function PublishStep({ product, templateName, dirty, onGoTo, reloadKey }) {
+  const { t } = useAdminLang()
   const queryClient = useQueryClient()
   const images = imageCount(product)
   const missingNames = LANGS.filter((l) => !product.translations[l.code]?.name)
   const checks = [
-    { ok: true, label: `Template: ${templateName}`, step: 'template' },
-    { ok: missingNames.length === 0, label: missingNames.length ? `Name missing in ${missingNames.map((l) => l.label).join(', ')}` : 'Name in Arabic, French and English', step: 'info' },
-    { ok: images > 0, label: images > 0 ? `${images} image${images > 1 ? 's' : ''}` : 'At least one image is required', step: 'images' },
+    { ok: true, label: t('checkTemplate', { name: templateName }), step: 'template' },
+    {
+      ok: missingNames.length === 0,
+      label: missingNames.length
+        ? t('checkNameMissing', { languages: missingNames.map((l) => adminLangLabel(t, l.code)).join(', ') })
+        : t('checkNameComplete'),
+      step: 'info',
+    },
+    {
+      ok: images > 0,
+      label: images > 0
+        ? images > 1
+          ? t('checkImagesCount', { count: images })
+          : t('checkImageCount', { count: images })
+        : t('checkImageRequired'),
+      step: 'images',
+    },
   ]
   const ready = checks.every((c) => c.ok) && !dirty
   const published = product.status === 'PUBLISHED'
@@ -39,7 +56,7 @@ export default function PublishStep({ product, templateName, dirty, onGoTo, relo
       <section className={CARD_CLASS}>
         <DevicePreview
           path={`/admin/products/${product.id}/preview`}
-          title="Product preview"
+          title={t('productPreview')}
           reloadKey={reloadKey}
           toolbarExtra={
             <Link
@@ -50,7 +67,7 @@ export default function PublishStep({ product, templateName, dirty, onGoTo, relo
               <span className="material-symbols-outlined text-login-body-lg" aria-hidden="true">
                 open_in_new
               </span>
-              <span>Open in a new tab</span>
+              <span>{t('openNewTab')}</span>
             </Link>
           }
         />
@@ -58,7 +75,7 @@ export default function PublishStep({ product, templateName, dirty, onGoTo, relo
 
       <div className="flex flex-col gap-login-gutter-md lg:sticky lg:top-20">
         <section className={`${CARD_CLASS} flex flex-col gap-login-gutter-md`}>
-          <h2 className="font-login-headline text-login-headline-md text-login-on-surface">Before publishing</h2>
+          <h2 className="font-login-headline text-login-headline-md text-login-on-surface">{t('beforePublishing')}</h2>
           <ul className="flex flex-col gap-login-gutter-sm">
             {checks.map((c) => (
               <li key={c.label} className="flex items-start gap-login-gutter-sm">
@@ -83,21 +100,21 @@ export default function PublishStep({ product, templateName, dirty, onGoTo, relo
                     className="shrink-0 rounded-login-sm font-login-label text-login-label-sm text-login-roasted-umber underline underline-offset-4 decoration-login-accent hover:text-login-espresso focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-login-accent"
                     onClick={() => onGoTo(c.step)}
                   >
-                    Fix
+                    {t('fix')}
                   </button>
                 )}
               </li>
             ))}
           </ul>
           {dirty && (
-            <p className="rounded-login-md border-l-4 border-login-accent bg-login-warm-sand px-login-gutter-md py-login-gutter-sm font-login-body text-login-body-md text-login-espresso">
-              The information step has unsaved changes. Save them first; the preview shows the saved version.{' '}
+            <p className="rounded-login-md border-s-4 border-login-accent bg-login-warm-sand px-login-gutter-md py-login-gutter-sm font-login-body text-login-body-md text-login-espresso">
+              {t('dirtyInfoWarning')}{' '}
               <button
                 type="button"
                 className="rounded-login-sm font-semibold underline underline-offset-4 decoration-login-accent hover:text-login-roasted-umber focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-login-accent"
                 onClick={() => onGoTo('info')}
               >
-                Go to information
+                {t('goToInformation')}
               </button>
             </p>
           )}
@@ -105,7 +122,7 @@ export default function PublishStep({ product, templateName, dirty, onGoTo, relo
 
         <section className={`${CARD_CLASS} flex flex-col gap-login-gutter-md`}>
           <div className="flex flex-wrap items-center justify-between gap-login-gutter-sm">
-            <h2 className="font-login-headline text-login-headline-md text-login-on-surface">Publishing</h2>
+            <h2 className="font-login-headline text-login-headline-md text-login-on-surface">{t('publishingTitle')}</h2>
             <StatusBadge status={product.status} />
           </div>
           <ErrorMessage error={save.error} className={ERROR_CLASS} />
@@ -120,7 +137,7 @@ export default function PublishStep({ product, templateName, dirty, onGoTo, relo
                 <span className="material-symbols-outlined text-login-body-lg" aria-hidden="true">
                   open_in_new
                 </span>
-                <span>View live page /p/{product.slug}</span>
+                <span>{t('viewLivePage', { slug: product.slug })}</span>
               </a>
               <WizardButton
                 variant="outlined"
@@ -128,7 +145,7 @@ export default function PublishStep({ product, templateName, dirty, onGoTo, relo
                 disabled={save.isPending || dirty}
                 onClick={() => save.mutate('DRAFT')}
               >
-                Unpublish (back to draft)
+                {t('unpublishBackToDraft')}
               </WizardButton>
             </>
           ) : (
@@ -140,10 +157,10 @@ export default function PublishStep({ product, templateName, dirty, onGoTo, relo
                 onClick={() => save.mutate('PUBLISHED')}
               >
                 {save.isPending ? (
-                  'Publishing…'
+                  t('publishing')
                 ) : (
                   <>
-                    <span>Publish</span>
+                    <span>{t('publish')}</span>
                     <span className="material-symbols-outlined text-login-body-lg" aria-hidden="true">
                       arrow_forward
                     </span>
@@ -151,7 +168,7 @@ export default function PublishStep({ product, templateName, dirty, onGoTo, relo
                 )}
               </WizardButton>
               <p className="font-login-body text-login-body-md text-login-warm-chestnut">
-                The product stays a draft until you publish. Drafts are only visible here.
+                {t('publishDraftNote')}
               </p>
             </>
           )}

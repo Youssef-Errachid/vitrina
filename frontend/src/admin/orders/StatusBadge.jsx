@@ -1,5 +1,8 @@
-import { STATUS_LABELS, STATUS_STYLES } from './orderStatus'
+import { useAdminLang } from '../adminLangContext'
+import { statusLabel } from '../i18n'
+import { STATUS_STYLES } from './orderStatus'
 
 export default function StatusBadge({ status }) {
-  return <span className={STATUS_STYLES[status]}>{STATUS_LABELS[status] ?? status}</span>
+  const { t } = useAdminLang()
+  return <span className={STATUS_STYLES[status]}>{statusLabel(t, status)}</span>
 }

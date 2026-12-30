@@ -1,13 +1,16 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../lib/api'
-import { byLang, LANGS } from '../../lib/langs'
+import { byLang, displayName, LANGS } from '../../lib/langs'
 import { slugify } from '../../lib/format'
+import { useAdminLang } from '../adminLangContext'
+import { adminLangLabel } from '../i18n'
 import { Button, Card, ErrorMessage, Field, inputClass, Loading, PageHeader } from '../ui'
 
 const EMPTY = { id: null, slug: '', names: byLang(() => '') }
 
 export default function CategoriesPage() {
+  const { lang, t } = useAdminLang()
   const queryClient = useQueryClient()
   const [form, setForm] = useState(EMPTY)
   const categories = useQuery({ queryKey: ['categories'], queryFn: () => api('/public/categories') })
@@ -35,8 +38,8 @@ export default function CategoriesPage() {
   return (
     <>
       <PageHeader
-        title="Categories"
-        description="Group your products into categories shown across your storefront."
+        title={t('categoriesTitle')}
+        description={t('categoriesDescription')}
         className="mb-6"
       />
 
@@ -48,10 +51,10 @@ export default function CategoriesPage() {
             save.mutate(form)
           }}
         >
-          <h2 className="font-medium text-slate-900">{form.id ? 'Edit category' : 'New category'}</h2>
+          <h2 className="font-medium text-slate-900">{form.id ? t('editCategory') : t('newCategory')}</h2>
           <div className="grid gap-4 sm:grid-cols-3">
             {LANGS.map((l) => (
-              <Field key={l.code} label={`Name (${l.label})`}>
+              <Field key={l.code} label={t('nameInLanguage', { language: adminLangLabel(t, l.code) })}>
                 <input
                   required
                   maxLength={150}
@@ -63,7 +66,7 @@ export default function CategoriesPage() {
               </Field>
             ))}
           </div>
-          <Field label="Slug" hint="Lowercase letters, digits and dashes. Used in links.">
+          <Field label={t('slug')} hint={t('slugHint')}>
             <div className="flex gap-2">
               <input
                 required
@@ -74,18 +77,18 @@ export default function CategoriesPage() {
                 onChange={(e) => setForm((f) => ({ ...f, slug: e.target.value }))}
               />
               <Button variant="secondary" onClick={() => setForm((f) => ({ ...f, slug: slugify(f.names.en || f.names.fr) }))}>
-                From name
+                {t('fromName')}
               </Button>
             </div>
           </Field>
           <ErrorMessage error={save.error} />
           <div className="flex gap-2">
             <Button type="submit" disabled={save.isPending}>
-              {form.id ? 'Save changes' : 'Add category'}
+              {form.id ? t('saveChanges') : t('addCategory')}
             </Button>
             {form.id && (
               <Button variant="secondary" onClick={() => { setForm(EMPTY); save.reset() }}>
-                Cancel
+                {t('cancel')}
               </Button>
             )}
           </div>
@@ -96,7 +99,7 @@ export default function CategoriesPage() {
       {categories.isPending ? (
         <Loading />
       ) : categories.data?.length === 0 ? (
-        <p className="text-sm text-slate-500">No categories yet.</p>
+        <p className="text-sm text-slate-500">{t('noCategories')}</p>
       ) : (
         <ul className="space-y-2">
           {categories.data?.map((c) => (
@@ -110,16 +113,16 @@ export default function CategoriesPage() {
                 </div>
                 <div className="flex gap-2">
                   <Button variant="secondary" onClick={() => { setForm(c); save.reset() }}>
-                    Edit
+                    {t('edit')}
                   </Button>
                   <Button
                     variant="danger"
                     disabled={remove.isPending}
                     onClick={() => {
-                      if (confirm(`Delete the category "${c.names.en}"?`)) remove.mutate(c.id)
+                      if (confirm(t('deleteCategoryConfirm', { name: displayName(c.names, lang) }))) remove.mutate(c.id)
                     }}
                   >
-                    Delete
+                    {t('delete')}
                   </Button>
                 </div>
               </Card>

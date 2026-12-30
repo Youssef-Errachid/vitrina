@@ -3,16 +3,18 @@ import { Link } from 'react-router'
 import { api } from '../../lib/api'
 import { formatMAD } from '../../lib/format'
 import { displayName } from '../../lib/langs'
+import { useAdminLang } from '../adminLangContext'
 import { ErrorMessage, PageHeader } from '../ui'
 
 const BADGE_CLASS =
   'inline-flex items-center rounded-login-full border px-login-gutter-sm py-0.5 font-login-mono text-login-mono-sm'
 
 export default function ProductsPage() {
+  const { lang, t } = useAdminLang()
   const products = useQuery({ queryKey: ['products'], queryFn: () => api('/admin/products') })
   const categories = useQuery({ queryKey: ['categories'], queryFn: () => api('/public/categories') })
   const templates = useQuery({ queryKey: ['templates'], queryFn: () => api('/admin/templates') })
-  const categoryName = (id) => displayName(categories.data?.find((c) => c.id === id)?.names)
+  const categoryName = (id) => displayName(categories.data?.find((c) => c.id === id)?.names, lang)
   const templateName = (code) => templates.data?.find((t) => t.code === code)?.name ?? code
 
   const count = products.data?.length
@@ -20,12 +22,12 @@ export default function ProductsPage() {
   return (
     <div className="flex flex-col gap-login-gutter-lg">
       <PageHeader
-        title="Products"
-        description="Curate your storefront catalog, pricing and templates."
+        title={t('productsTitle')}
+        description={t('productsDescription')}
       >
         {count !== undefined && (
           <span className="font-login-mono text-login-mono-sm text-login-warm-chestnut tabular-nums">
-            {count} {count === 1 ? 'product' : 'products'}
+            {t('productCount', { count })}
           </span>
         )}
         <NewProductButton />
@@ -37,7 +39,7 @@ export default function ProductsPage() {
       />
 
       {products.isPending ? (
-        <ProductsSkeleton />
+        <ProductsSkeleton label={t('loadingProducts')} />
       ) : products.data?.length === 0 ? (
         <section className="flex flex-col items-center justify-center gap-login-gutter-sm rounded-login-lg border border-login-outline-variant bg-login-surface p-login-gutter-lg py-login-section text-center shadow-sm">
           <span
@@ -47,7 +49,7 @@ export default function ProductsPage() {
             inventory_2
           </span>
           <p className="font-login-body text-login-body-md text-login-on-surface-variant">
-            No products yet.
+            {t('noProducts')}
           </p>
           <div className="mt-login-gutter-sm">
             <NewProductButton />
@@ -67,6 +69,7 @@ export default function ProductsPage() {
 }
 
 function NewProductButton() {
+  const { t } = useAdminLang()
   return (
     <Link
       to="/admin/products/new"
@@ -75,13 +78,14 @@ function NewProductButton() {
       <span className="material-symbols-outlined text-login-title-lg" aria-hidden="true">
         add
       </span>
-      <span>New product</span>
+      <span>{t('newProduct')}</span>
     </Link>
   )
 }
 
 function ProductCard({ product, categoryName, templateName }) {
-  const name = displayName(product.names)
+  const { lang, t } = useAdminLang()
+  const name = displayName(product.names, lang)
   const initial = name.trim().charAt(0).toUpperCase() || '?'
   const meta = `${categoryName(product.categoryId)} · /p/${product.slug}`
   const published = product.status === 'PUBLISHED'
@@ -107,7 +111,7 @@ function ProductCard({ product, categoryName, templateName }) {
         </div>
       )}
 
-      <div className="flex min-w-0 flex-1 flex-col gap-login-gutter-xs pr-login-gutter-xl">
+      <div className="flex min-w-0 flex-1 flex-col gap-login-gutter-xs pe-login-gutter-xl">
         <Link
           to={`/admin/products/${product.id}`}
           title={name}
@@ -142,7 +146,7 @@ function ProductCard({ product, categoryName, templateName }) {
                 : 'border-login-muted-taupe bg-transparent text-login-warm-chestnut'
             }`}
           >
-            {published ? 'Published' : 'Draft'}
+            {published ? t('published') : t('draft')}
           </span>
           {product.templateCode && (
             <span className={`${BADGE_CLASS} border-transparent bg-login-warm-sand text-login-espresso`}>
@@ -154,9 +158,9 @@ function ProductCard({ product, categoryName, templateName }) {
 
       <Link
         to={`/admin/products/${product.id}`}
-        aria-label={`Edit ${name}`}
-        title={`Edit ${name}`}
-        className="absolute right-login-gutter-sm top-login-gutter-sm z-10 inline-flex h-9 w-9 items-center justify-center rounded-login-full text-login-on-surface transition-colors duration-login-state-change ease-login-state-change hover:bg-login-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-login-accent"
+        aria-label={t('editProductNamed', { name })}
+        title={t('editProductNamed', { name })}
+        className="absolute end-login-gutter-sm top-login-gutter-sm z-10 inline-flex h-9 w-9 items-center justify-center rounded-login-full text-login-on-surface transition-colors duration-login-state-change ease-login-state-change hover:bg-login-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-login-accent"
       >
         <span className="material-symbols-outlined text-login-title-lg" aria-hidden="true">
           edit
@@ -166,11 +170,11 @@ function ProductCard({ product, categoryName, templateName }) {
   )
 }
 
-function ProductsSkeleton() {
+function ProductsSkeleton({ label }) {
   return (
     <div
       role="status"
-      aria-label="Loading products"
+      aria-label={label}
       className="grid grid-cols-1 gap-login-gutter-lg md:grid-cols-2"
     >
       {[0, 1, 2, 3].map((i) => (

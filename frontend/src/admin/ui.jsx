@@ -1,4 +1,6 @@
 // Small shared building blocks for the admin pages.
+import { useAdminLang } from './adminLangContext'
+import { adminLangLabel } from './i18n'
 
 const BUTTON_STYLES = {
   primary: 'bg-slate-900 text-white hover:bg-slate-700',
@@ -48,7 +50,8 @@ export function Notice({ children }) {
 }
 
 export function Loading() {
-  return <p className="py-8 text-center text-sm text-slate-500">Loading…</p>
+  const { t } = useAdminLang()
+  return <p className="py-8 text-center text-sm text-slate-500">{t('loading')}</p>
 }
 
 export function PageHeader({ title, description, children, className = '' }) {
@@ -72,13 +75,14 @@ export function PageHeader({ title, description, children, className = '' }) {
 }
 
 export const headerSelectClass =
-  'login-select cursor-pointer rounded-login-full border border-login-outline-variant bg-login-surface px-login-gutter-md py-login-gutter-sm pr-login-gutter-xl font-login-label text-login-label-lg text-login-on-surface transition-colors duration-login-state-change ease-login-state-change focus:border-login-accent focus:outline-none focus:ring-1 focus:ring-login-accent'
+  'login-select cursor-pointer rounded-login-full border border-login-outline-variant bg-login-surface px-login-gutter-md py-login-gutter-sm pe-login-gutter-xl font-login-label text-login-label-lg text-login-on-surface transition-colors duration-login-state-change ease-login-state-change focus:border-login-accent focus:outline-none focus:ring-1 focus:ring-login-accent'
 
 export function Card({ className = '', children }) {
   return <div className={`rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200 ${className}`}>{children}</div>
 }
 
 export function LangTabs({ langs, active, onChange }) {
+  const { t } = useAdminLang()
   return (
     <div className="flex gap-1 rounded-lg bg-slate-100 p-1" role="tablist">
       {langs.map((l) => (
@@ -92,7 +96,7 @@ export function LangTabs({ langs, active, onChange }) {
             active === l.code ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
           }`}
         >
-          {l.code.toUpperCase()} · {l.label}
+          {l.code.toUpperCase()} · {adminLangLabel(t, l.code)}
         </button>
       ))}
     </div>
