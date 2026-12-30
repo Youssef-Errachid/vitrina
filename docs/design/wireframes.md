@@ -14,11 +14,12 @@ In Arabic, every layout is mirrored (RTL).
 | Description                |
 | Features                   |
 | FAQ                        |
+| Related products           |
+|   (admin choice, optional) |
 | Order form:                |
 |   Name, WhatsApp, City     |
 |   Address, Quantity        |
 |   [    Confirm order     ] |
-| [  Explore all products  ] |
 +----------------------------+
 ```
 
@@ -33,13 +34,15 @@ In Arabic, every layout is mirrored (RTL).
 +----------------------------+
 ```
 
-## Store: /
+## Home: /
+
+Shown only when at least one published product has `show_on_home = true`; otherwise the collection
+section and every link to `#collection` are hidden. No search or listing controls.
 
 ```
 +----------------------------+
 | Vitrina        [AR|FR|EN]  |
-| [ Search...              ] |
-| (All) (Cat 1) (Cat 2)      |
+| Category marquee           |
 | [product]     [product]    |
 | name, price   name, price  |
 +----------------------------+
@@ -62,6 +65,7 @@ In Arabic, every layout is mirrored (RTL).
 +----------------------------+
 | Category, Slug             |
 | Price, Old price           |
+| [ ] Show on home page      |
 | Tabs: AR | FR | EN         |
 |   Name, Description        |
 |   Features, FAQ            |

@@ -4,7 +4,7 @@
 
 ## 1. Project overview
 
-Vitrina is a web application for a single store. Each product has its own interactive landing page with a unique link, and all products are listed in an online store. Customers usually arrive through a product link, then order directly or explore the other products.
+Vitrina is a web application for a single store. Each product has its own interactive landing page with a unique link. Customers arrive through a product link (for example a Facebook ad), then order directly. There is no store listing or search: the home page only presents products the admin explicitly selects, and related products are only the ones the admin manually chooses.
 
 ## 2. Objectives
 
@@ -16,7 +16,7 @@ Vitrina is a web application for a single store. Each product has its own intera
 
 | User | Permissions |
 | --- | --- |
-| Customer (visitor) | Browse the store and product pages, send an order |
+| Customer (visitor) | Browse the home page and product pages, send an order |
 | Admin (one person) | Manage products, templates, orders and settings |
 
 ## 4. Functional requirements
@@ -24,9 +24,10 @@ Vitrina is a web application for a single store. Each product has its own intera
 ### 4.1 Customer interface
 
 - A landing page per product (e.g. `/p/product-name`) with images, video, description, price in MAD, old price, features and FAQ.
-- An "Explore all products" button.
-- A store listing all products, with search and category filtering.
+- A home page (`/`) listing only published products whose `show_on_home` option is enabled, newest first. A marquee shows only the categories of the displayed products.
+- Related products on a product page: only the published products manually chosen by the admin, in the chosen order; no automatic same-category fallback.
 - Language selection: Arabic, French, English.
+- No store listing, search or "Explore all products" button. Every product still opens by its slug even when it is not shown on the home page.
 
 ### 4.2 Ordering
 
@@ -43,6 +44,7 @@ Vitrina is a web application for a single store. Each product has its own intera
 - Enter content in the three languages.
 - Choose a template and preview it before publishing.
 - Product status: draft or published.
+- Choose whether a product appears on the home page (`show_on_home`) and manually choose its related products.
 - Order list with a WhatsApp contact button and statuses: new, confirmed, shipped, delivered, cancelled, returned.
 - Statistics: visits, orders and conversion rate per product.
 
@@ -79,7 +81,7 @@ Vitrina is a web application for a single store. Each product has its own intera
 | admin | id, email, password_hash |
 | category | id, slug |
 | category_translation | category_id, lang, name |
-| product | id, category_id, template_id, slug, price, old_price, status, theme_config |
+| product | id, category_id, template_id, slug, price, old_price, status, show_on_home, theme_config |
 | product_translation | product_id, lang, name, description |
 | media | id, product_id, type, url, position |
 | template | id, code, name, preview_url |
@@ -94,7 +96,7 @@ Product features and FAQ entries will be added to the data model during the desi
 | --- | --- |
 | 1 | Design: UML diagrams, database schema, wireframes |
 | 2 | Backend: authentication, products, media, tests |
-| 3 | First version: dashboard, store, three templates, orders |
+| 3 | First version: dashboard, home page, three templates, orders |
 | 4 | Three languages, Redis, sharing tags |
 | 5 | Remaining templates and statistics |
 | 6 | Final testing and deployment |

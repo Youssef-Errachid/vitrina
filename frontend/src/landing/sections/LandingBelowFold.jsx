@@ -16,16 +16,16 @@ const queryClient = new QueryClient({
 
 // Loaded after first paint. Keeping React Query and the below-the-fold
 // sections out of the entry chunk shortens the initial main-thread task.
-export default function LandingBelowFold({ onReady, onMounted }) {
+export default function LandingBelowFold({ onReady, onMounted, onCollectionChange, showCollection }) {
   useEffect(() => {
     onMounted?.()
   }, [onMounted])
 
   return (
     <QueryClientProvider client={queryClient}>
-      <SignaturePieces onReady={onReady} />
+      <SignaturePieces onReady={onReady} onCollectionChange={onCollectionChange} />
       <Craft />
-      <ClosingBanner />
+      <ClosingBanner showCollection={showCollection} />
     </QueryClientProvider>
   )
 }

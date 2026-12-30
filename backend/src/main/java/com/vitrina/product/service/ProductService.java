@@ -48,24 +48,15 @@ public class ProductService {
     // ---------- public ----------
 
     @Transactional(readOnly = true)
-    public List<ProductSummaryResponse> findPublished(Long categoryId, String search) {
-        String cleanSearch = (search == null || search.isBlank()) ? null : search.trim();
-        if (cleanSearch != null) { // searches are too varied to be worth caching
-            return searchPublished(categoryId, cleanSearch);
-        }
-        String key = "list:" + (categoryId == null ? "all" : categoryId);
-        return List.of(cache.get(key, ProductSummaryResponse[].class,
-                () -> searchPublished(categoryId, null).toArray(ProductSummaryResponse[]::new)));
-    }
-
-    private List<ProductSummaryResponse> searchPublished(Long categoryId, String search) {
-        return products.search(ProductStatus.PUBLISHED, categoryId, search)
-                .stream().map(mapper::toSummary).toList();
+    public List<ProductSummaryResponse> findPublished() {
+        return List.of(cache.get("v2:list", ProductSummaryResponse[].class,
+                () -> products.findByStatusAndShowOnHomeTrueOrderByIdDesc(ProductStatus.PUBLISHED)
+                        .stream().map(mapper::toSummary).toArray(ProductSummaryResponse[]::new)));
     }
 
     @Transactional(readOnly = true)
     public ProductResponse findPublishedBySlug(String slug) {
-        return cache.get("product:" + slug, ProductResponse.class, () ->
+        return cache.get("v2:product:" + slug, ProductResponse.class, () ->
                 products.findBySlugAndStatus(slug, ProductStatus.PUBLISHED)
                         .map(this::toResponse)
                         .orElseThrow(this::notFound));
@@ -97,6 +88,7 @@ public class ProductService {
         List<Long> relatedIds = checkRelated(request.relatedIds(), null);
         Product product = new Product(category, template, request.slug(), request.price(),
                 request.oldPrice(), request.status(), translations);
+        product.changeShowOnHome(Boolean.TRUE.equals(request.showOnHome()));
         product.replaceFeatures(features);
         product.replaceFaqs(faqs);
         product.replaceReviews(reviews == null ? List.of() : reviews);
@@ -121,6 +113,9 @@ public class ProductService {
         List<Long> relatedIds = checkRelated(request.relatedIds(), id);
         product.update(category, template, request.slug(), request.price(),
                 request.oldPrice(), request.status(), translations);
+        if (request.showOnHome() != null) { // null = keep the current value
+            product.changeShowOnHome(request.showOnHome());
+        }
         product.replaceFeatures(features);
         product.replaceFaqs(faqs);
         if (reviews != null) { // null = keep the current reviews
@@ -168,16 +163,11 @@ public class ProductService {
     }
 
     // Chosen related products that are published, in the chosen order; without a choice,
-    // the latest published products of the same category. Drafts never appear on a page.
+    // no related products. Drafts never appear on a page.
     private List<ProductSummaryResponse> resolveRelated(Product product) {
         List<Long> ids = product.getRelatedLinks().stream().map(RelatedLink::getRelatedId).toList();
         if (ids.isEmpty()) {
-            if (product.getId() == null) {
-                return List.of();
-            }
-            return products.findTop4ByCategoryIdAndStatusAndIdNotOrderByIdDesc(
-                            product.getCategory().getId(), ProductStatus.PUBLISHED, product.getId())
-                    .stream().map(mapper::toSummary).toList();
+            return List.of();
         }
         Map<Long, Product> found = products.findAllById(ids).stream()
                 .filter(p -> p.getStatus() == ProductStatus.PUBLISHED)

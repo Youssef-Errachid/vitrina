@@ -1,7 +1,9 @@
 # Vitrina
 
-Single-store web app: a landing page per product (`/p/{slug}`), a store with search and categories,
-cash-on-delivery orders confirmed on WhatsApp, and an admin dashboard. Arabic (RTL), French and English.
+Single-store web app: each product has its own ad landing page (`/p/{slug}`), and the home page
+shows only the published products the admin marks `show_on_home` (there is no store listing or search).
+Related products are only the ones manually chosen by the admin. Cash-on-delivery orders are confirmed
+on WhatsApp, with an admin dashboard. Arabic (RTL), French and English.
 
 | Part | Stack |
 | --- | --- |

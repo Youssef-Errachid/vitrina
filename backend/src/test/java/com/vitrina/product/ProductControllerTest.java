@@ -57,6 +57,11 @@ class ProductControllerTest {
     }
 
     private String body(String slug, String status, String enName) {
+        return body(slug, status, enName, null);
+    }
+
+    private String body(String slug, String status, String enName, Boolean showOnHome) {
+        String showOnHomeField = showOnHome == null ? "" : ",\n  \"showOnHome\": " + showOnHome;
         return """
                 {
                   "categoryId": %d,
@@ -78,14 +83,18 @@ class ProductControllerTest {
                     {"ar": {"question": "س", "answer": "ج"},
                      "fr": {"question": "Q", "answer": "R"},
                      "en": {"question": "Q", "answer": "A"}}
-                  ]
+                  ]%s
                 }
-                """.formatted(categoryId, templateId, slug, status, enName);
+                """.formatted(categoryId, templateId, slug, status, enName, showOnHomeField);
     }
 
     private Long create(String slug, String status, String enName) throws Exception {
+        return create(slug, status, enName, null);
+    }
+
+    private Long create(String slug, String status, String enName, Boolean showOnHome) throws Exception {
         String response = mockMvc.perform(post("/api/admin/products").with(admin())
-                        .contentType(MediaType.APPLICATION_JSON).content(body(slug, status, enName)))
+                        .contentType(MediaType.APPLICATION_JSON).content(body(slug, status, enName, showOnHome)))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         return ((Number) JsonPath.read(response, "$.id")).longValue();
@@ -99,6 +108,7 @@ class ProductControllerTest {
                 .andExpect(jsonPath("$.id").isNumber())
                 .andExpect(jsonPath("$.slug").value("runner"))
                 .andExpect(jsonPath("$.status").value("DRAFT"))
+                .andExpect(jsonPath("$.showOnHome").value(false))
                 .andExpect(jsonPath("$.categoryId").value(categoryId.intValue()))
                 .andExpect(jsonPath("$.translations.fr.name").value("Chaussure"))
                 .andExpect(jsonPath("$.features", hasSize(2)))
@@ -166,20 +176,49 @@ class ProductControllerTest {
     }
 
     @Test
-    void publicList_returnsOnlyPublished_andSearchesByName() throws Exception {
-        create("runner", "PUBLISHED", "Runner");
-        create("boot", "PUBLISHED", "Boot");
-        create("hidden", "DRAFT", "Hidden runner");
+    void publicList_returnsPublishedShownOnHome_newestFirst() throws Exception {
+        create("first", "PUBLISHED", "First", true);
+        create("second", "PUBLISHED", "Second", true);
+        create("hidden", "PUBLISHED", "Hidden", false);
+        create("draft", "DRAFT", "Draft", true);
 
         mockMvc.perform(get("/api/public/products"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(2)));
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[0].slug").value("second"))
+                .andExpect(jsonPath("$[1].slug").value("first"))
+                .andExpect(jsonPath("$[0].names.en").value("Second"))
+                .andExpect(jsonPath("$[0].showOnHome").value(true));
+    }
 
-        mockMvc.perform(get("/api/public/products").param("q", "RUN").param("categoryId", categoryId.toString()))
+    @Test
+    void publicList_hidesPublishedNotShownOnHome_butSlugStillOpens() throws Exception {
+        create("runner", "PUBLISHED", "Runner");
+
+        mockMvc.perform(get("/api/public/products"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(1)))
-                .andExpect(jsonPath("$[0].slug").value("runner"))
-                .andExpect(jsonPath("$[0].names.en").value("Runner"));
+                .andExpect(jsonPath("$", hasSize(0)));
+        mockMvc.perform(get("/api/public/products/runner"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.slug").value("runner"));
+    }
+
+    @Test
+    void publicList_hidesDraftEvenWhenShownOnHome() throws Exception {
+        create("runner", "DRAFT", "Runner", true);
+
+        mockMvc.perform(get("/api/public/products"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
+    void update_withoutShowOnHome_keepsCurrentValue() throws Exception {
+        Long id = create("runner", "PUBLISHED", "Runner", true);
+        mockMvc.perform(put("/api/admin/products/" + id).with(admin())
+                        .contentType(MediaType.APPLICATION_JSON).content(body("runner", "PUBLISHED", "Runner 2")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.showOnHome").value(true));
     }
 
     @Test

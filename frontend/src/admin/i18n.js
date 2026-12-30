@@ -169,6 +169,8 @@ const MESSAGES = {
     priceMad: 'Price (MAD)',
     oldPriceMad: 'Old price (MAD)',
     oldPriceHint: 'Optional, shown crossed out with the discount.',
+    showOnHome: 'Show on home page',
+    showOnHomeHint: 'Only published products with this option appear in the home page collection.',
     content: 'Content',
     name: 'Name',
     description: 'Description',
@@ -206,7 +208,7 @@ const MESSAGES = {
 
     relatedProducts: 'Related products',
     relatedProductsDescription:
-      'Up to {max}. Leave empty to show other published products of the same category. Drafts are never shown.',
+      'Up to {max}. Leave empty to show no related products. Drafts are never shown.',
     relatedProductsWhat: 'related products',
     moveUp: 'Move up',
     addRelatedProductAria: 'Add a related product',
@@ -494,6 +496,8 @@ const MESSAGES = {
     priceMad: 'Prix (MAD)',
     oldPriceMad: 'Ancien prix (MAD)',
     oldPriceHint: 'Facultatif, affiché barré avec la remise.',
+    showOnHome: 'Afficher sur la page d’accueil',
+    showOnHomeHint: 'Seuls les produits publiés avec cette option apparaissent dans la collection de la page d’accueil.',
     content: 'Contenu',
     name: 'Nom',
     description: 'Description',
@@ -531,7 +535,7 @@ const MESSAGES = {
 
     relatedProducts: 'Produits associés',
     relatedProductsDescription:
-      'Jusqu’à {max}. Laissez vide pour afficher d’autres produits publiés de la même catégorie. Les brouillons ne sont jamais affichés.',
+      'Jusqu’à {max}. Laissez vide pour n’afficher aucun produit associé. Les brouillons ne sont jamais affichés.',
     relatedProductsWhat: 'les produits associés',
     moveUp: 'Monter',
     addRelatedProductAria: 'Ajouter un produit associé',
@@ -819,6 +823,8 @@ const MESSAGES = {
     priceMad: 'السعر (درهم)',
     oldPriceMad: 'السعر القديم (درهم)',
     oldPriceHint: 'اختياري، يظهر مشطوباً مع نسبة الخصم.',
+    showOnHome: 'إظهار في الصفحة الرئيسية',
+    showOnHomeHint: 'تظهر في مجموعة الصفحة الرئيسية فقط المنتجات المنشورة والمفعّلة بهذا الخيار.',
     content: 'المحتوى',
     name: 'الاسم',
     description: 'الوصف',
@@ -855,7 +861,7 @@ const MESSAGES = {
 
     relatedProducts: 'منتجات ذات صلة',
     relatedProductsDescription:
-      'حتى {max}. اتركها فارغة لعرض منتجات منشورة أخرى من نفس الفئة. لا تظهر المسودات أبداً.',
+      'حتى {max}. اتركها فارغة لعدم عرض أي منتجات ذات صلة. لا تظهر المسودات أبداً.',
     relatedProductsWhat: 'المنتجات ذات الصلة',
     moveUp: 'تحريك لأعلى',
     addRelatedProductAria: 'إضافة منتج ذي صلة',

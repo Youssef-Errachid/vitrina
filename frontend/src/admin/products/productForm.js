@@ -17,6 +17,7 @@ export function toForm(product, categories) {
       slug: '',
       price: '',
       oldPrice: '',
+      showOnHome: false,
       translations: byLang(() => ({ name: '', description: '' })),
       features: [],
       faqs: [],
@@ -30,6 +31,7 @@ export function toForm(product, categories) {
     slug: product.slug,
     price: String(product.price),
     oldPrice: product.oldPrice == null ? '' : String(product.oldPrice),
+    showOnHome: Boolean(product.showOnHome),
     translations: byLang((l) => ({
       name: product.translations[l]?.name ?? '',
       description: product.translations[l]?.description ?? '',
@@ -58,6 +60,7 @@ export function toRequest(form, { status, templateId }) {
     price: Number(form.price),
     oldPrice: form.oldPrice === '' ? null : Number(form.oldPrice),
     status,
+    showOnHome: Boolean(form.showOnHome),
     translations: byLang((l) => ({
       name: form.translations[l].name.trim(),
       description: form.translations[l].description.trim() || null,

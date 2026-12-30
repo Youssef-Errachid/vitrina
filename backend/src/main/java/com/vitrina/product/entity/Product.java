@@ -46,6 +46,9 @@ public class Product {
     @Column(nullable = false, length = 20)
     private ProductStatus status = ProductStatus.DRAFT;
 
+    @Column(name = "show_on_home", nullable = false)
+    private boolean showOnHome = false;
+
     // JSON text (see ThemeConfig); the column type is JSON in MySQL and H2.
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "theme_config")
@@ -140,6 +143,10 @@ public class Product {
         this.template = template;
     }
 
+    public void changeShowOnHome(boolean showOnHome) {
+        this.showOnHome = showOnHome;
+    }
+
     public void changeTheme(String themeConfig) {
         this.themeConfig = themeConfig;
     }
@@ -158,6 +165,7 @@ public class Product {
     public BigDecimal getPrice() { return price; }
     public BigDecimal getOldPrice() { return oldPrice; }
     public ProductStatus getStatus() { return status; }
+    public boolean isShowOnHome() { return showOnHome; }
     public String getThemeConfig() { return themeConfig; }
     public Map<String, ProductTranslation> getTranslations() { return translations; }
     public List<ProductFeature> getFeatures() { return features; }
