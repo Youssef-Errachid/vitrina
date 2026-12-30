@@ -1,8 +1,7 @@
 import { useRef } from 'react'
-import { Link } from 'react-router'
 import { pick } from '../../i18n'
 import OrderForm from '../../OrderForm'
-import { Description, ExploreLink, Faq } from '../../sections'
+import { Description, Faq } from '../../sections'
 import StoreHeader from '../../StoreHeader'
 import { useLang } from '../../useLang'
 import { averageRating, discountPercent, excerpt, splitMedia, useCategoryName } from '../productData'
@@ -128,16 +127,12 @@ export default function SpotlightTemplate({ product, text, preview, show, option
           aria-label="Breadcrumb"
           className="mb-4 flex flex-wrap items-center gap-1.5 text-sm text-[var(--sp-muted)]"
         >
-          <Link to="/shop" className="hover:text-[var(--sp-ink)]">
-            {t('home')}
-          </Link>
           {categoryName && (
             <>
-              <Chevron />
               <span>{categoryName}</span>
+              <Chevron />
             </>
           )}
-          <Chevron />
           <span className="truncate text-[var(--sp-ink)]">{text.name}</span>
         </nav>
 
@@ -341,8 +336,6 @@ export default function SpotlightTemplate({ product, text, preview, show, option
             </ul>
           </section>
         )}
-
-        <ExploreLink className="mt-8 border border-[var(--sp-line)] bg-[var(--sp-panel)] text-[var(--sp-ink)] transition-colors hover:bg-[var(--sp-bg)]" />
       </main>
 
       {/* Phones: price and order button always within reach. */}

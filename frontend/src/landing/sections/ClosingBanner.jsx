@@ -29,7 +29,7 @@ export default function ClosingBanner() {
           >
             {t(banner.title)}
           </h2>
-          <PillLink to="/shop" arrow magnetic>
+          <PillLink href="#collection" arrow magnetic>
             {t(banner.cta)}
           </PillLink>
         </div>

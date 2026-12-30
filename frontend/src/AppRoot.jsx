@@ -33,7 +33,6 @@ const router = createBrowserRouter([
   {
     element: <StoreLayout />,
     children: [
-      { path: '/shop', lazy: loadComponent(() => import('./store/StorePage.jsx')) },
       { path: '/p/:slug', lazy: loadComponent(() => import('./store/ProductPage.jsx')) },
       {
         path: '*',

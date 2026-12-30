@@ -1,8 +1,7 @@
 import { useRef, useState } from 'react'
-import { Link } from 'react-router'
 import { pick } from '../../i18n'
 import OrderForm from '../../OrderForm'
-import { Description, ExploreLink, Faq } from '../../sections'
+import { Description, Faq } from '../../sections'
 import StoreHeader from '../../StoreHeader'
 import { useLang } from '../../useLang'
 import { averageRating, discountPercent, excerpt, ratingBreakdown, splitMedia, useCategoryName } from '../productData'
@@ -26,14 +25,12 @@ export default function MarketplaceTemplate({ product, text, preview, show, opti
       <StoreHeader />
       <main className="mx-auto max-w-6xl px-3 py-4 sm:px-4 lg:py-8">
         <nav aria-label="Breadcrumb" className="mb-3 flex flex-wrap items-center gap-1.5 px-1 text-sm text-[#79543B]">
-          <Link to="/shop" className="hover:text-[#341C0C]">{t('home')}</Link>
           {categoryName && (
             <>
-              <Chevron />
               <span>{categoryName}</span>
+              <Chevron />
             </>
           )}
-          <Chevron />
           <span className="truncate text-[#341C0C]">{text.name}</span>
         </nav>
 
@@ -113,8 +110,6 @@ export default function MarketplaceTemplate({ product, text, preview, show, opti
             </ul>
           </section>
         )}
-
-        <ExploreLink className="mt-8 bg-[#FAF3EC] text-[#341C0C] ring-1 ring-[#EAD7C6]/70 hover:bg-[#EAD7C6]" />
       </main>
 
       {/* Phones: price and buy button always reachable. */}

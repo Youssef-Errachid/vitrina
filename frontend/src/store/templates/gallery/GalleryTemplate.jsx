@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router'
 import OrderForm from '../../OrderForm'
-import { Description, ExploreLink, Faq, Features } from '../../sections'
+import { Description, Faq, Features } from '../../sections'
 import StoreHeader from '../../StoreHeader'
 import { useLang } from '../../useLang'
 import { discountPercent, excerpt, splitMedia, useCategoryName } from '../productData'
@@ -51,16 +50,12 @@ export default function GalleryTemplate({ product, text, preview, show, options 
           aria-label="Breadcrumb"
           className="mb-4 flex flex-wrap items-center gap-1.5 text-sm text-[#79543B]"
         >
-          <Link to="/shop" className="transition-colors hover:text-[#341C0C]">
-            {t('home')}
-          </Link>
           {categoryName && (
             <>
-              <Chevron />
               <span>{categoryName}</span>
+              <Chevron />
             </>
           )}
-          <Chevron />
           <span className="truncate text-[#341C0C]">{text.name}</span>
         </nav>
 
@@ -201,8 +196,6 @@ export default function GalleryTemplate({ product, text, preview, show, options 
             </ul>
           </section>
         )}
-
-        <ExploreLink className="mt-8 border border-[#EAD7C6] bg-[#FAF3EC] text-[#341C0C] transition-colors hover:bg-[#EAD7C6]" />
       </main>
 
       {/* Phones: price and order button always within reach. */}

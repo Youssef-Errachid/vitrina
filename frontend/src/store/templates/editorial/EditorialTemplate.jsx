@@ -1,10 +1,9 @@
-import { Link } from 'react-router'
 import { pick } from '../../i18n'
 import OrderForm from '../../OrderForm'
 import StoreHeader from '../../StoreHeader'
 import { useLang } from '../../useLang'
 import { discountPercent, excerpt, splitMedia, useCategoryName } from '../productData'
-import { Stars, WhatsAppOrderLink } from '../shared'
+import { ProductCard, Stars, WhatsAppOrderLink } from '../shared'
 
 // Template 02 — Editorial: the product told as a magazine story.
 // Serif display type (drop cap in Latin scripts only: it would break Arabic letter joining), a hero image, alternating image/text bands that pair the gallery
@@ -23,6 +22,7 @@ export default function EditorialTemplate({ product, text, preview, show, option
   const features = show.features ? (product.features ?? []).map((f) => pick(f.texts, lang)) : []
   const reviews = show.reviews ? product.reviews ?? [] : []
   const faqs = show.faq ? product.faqs ?? [] : []
+  const related = show.related ? product.related ?? [] : []
   const description = show.description ? text.description : null
 
   // Gallery images 2-5 are paired with the features in alternating bands; extra features follow as a list.
@@ -149,11 +149,18 @@ export default function EditorialTemplate({ product, text, preview, show, option
         </div>
       </section>
 
-      <footer className="px-6 py-10 text-center">
-        <Link to="/shop" className={`${serif} text-lg underline decoration-[var(--accent)] underline-offset-8 hover:text-[var(--accent)]`}>
-          {t('explore')}
-        </Link>
-      </footer>
+      {related.length > 0 && (
+        <section className="mx-auto max-w-5xl px-6 py-16 sm:py-24">
+          <Eyebrow>{t('related')}</Eyebrow>
+          <ul className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            {related.map((p) => (
+              <li key={p.id} className="rounded-2xl border border-[var(--ed-line)] bg-[var(--ed-panel)] p-3">
+                <ProductCard product={p} priceClassName="text-[var(--accent)]" />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* Phones: a slim bar with the price and the buy button. */}
       <div className="fixed inset-x-0 bottom-0 z-10 flex items-center gap-3 bg-[var(--ed-ink)] px-4 py-3 text-[var(--ed-bg)] md:hidden">
