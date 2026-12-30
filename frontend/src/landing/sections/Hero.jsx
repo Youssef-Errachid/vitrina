@@ -3,7 +3,7 @@ import { useLandingContent } from '../content'
 import PillLink from '../components/PillLink'
 import SectionEyebrow from '../components/SectionEyebrow'
 
-export default function Hero() {
+export default function Hero({ showCollection = true }) {
   const { lang, content, t } = useLandingContent()
   const hero = content.hero
 
@@ -49,9 +49,11 @@ export default function Hero() {
             data-anim="hero-actions"
             className="flex flex-wrap items-center gap-login-gutter-md pt-login-gutter-xs"
           >
-            <PillLink href="#collection" arrow magnetic>
-              {t(hero.explore)}
-            </PillLink>
+            {showCollection && (
+              <PillLink href="#collection" arrow magnetic>
+                {t(hero.explore)}
+              </PillLink>
+            )}
             <PillLink href="#craft" variant="secondary">
               {t(hero.ourCraft)}
             </PillLink>

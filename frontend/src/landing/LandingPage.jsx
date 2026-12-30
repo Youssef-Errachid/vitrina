@@ -12,6 +12,7 @@ export default function LandingPage() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [productsReady, setProductsReady] = useState(false)
   const [sectionsReady, setSectionsReady] = useState(false)
+  const [collectionVisible, setCollectionVisible] = useState(true)
   const [afterPaint, setAfterPaint] = useState(false)
   const { content, t, lang } = useLandingContent()
 
@@ -82,18 +83,28 @@ export default function LandingPage() {
         </Suspense>
       )}
 
-      <LandingHeader menuOpen={menuOpen} onOpenMenu={openMenu} onCloseMenu={closeMenu} />
+      <LandingHeader
+        menuOpen={menuOpen}
+        onOpenMenu={openMenu}
+        onCloseMenu={closeMenu}
+        showCollection={collectionVisible}
+      />
 
       <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
-        <Hero />
+        <Hero showCollection={collectionVisible} />
         {afterPaint && (
           <Suspense fallback={null}>
-            <LandingBelowFold onReady={onProductsReady} onMounted={onSectionsReady} />
+            <LandingBelowFold
+              onReady={onProductsReady}
+              onMounted={onSectionsReady}
+              onCollectionChange={setCollectionVisible}
+              showCollection={collectionVisible}
+            />
           </Suspense>
         )}
       </main>
 
-      <LandingFooter />
+      <LandingFooter showCollection={collectionVisible} />
     </div>
   )
 }

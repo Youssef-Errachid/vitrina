@@ -64,6 +64,7 @@ class MediaControllerTest {
                 Map.of("ar", new ProductTranslation("حذاء", null),
                         "fr", new ProductTranslation("Basket", null),
                         "en", new ProductTranslation("Runner", null)));
+        product.changeShowOnHome(true);
         productId = products.save(product).getId();
         given(storage.upload(any(), any(), anyString(), any())).willAnswer(inv ->
                 "https://res.cloudinary.com/demo/image/upload/q_auto,f_auto/" + inv.getArgument(2) + ".jpg");

@@ -189,6 +189,18 @@ export default function ProductEditor({ product, categories, templateId, templat
             />
           </Field>
         </div>
+        <div className="flex flex-col gap-login-gutter-xs">
+          <label className="flex items-center gap-login-gutter-sm font-login-body text-login-body-md text-login-on-surface">
+            <input
+              type="checkbox"
+              className="h-4 w-4 rounded-login-sm accent-login-espresso"
+              checked={Boolean(form.showOnHome)}
+              onChange={(e) => update({ showOnHome: e.target.checked })}
+            />
+            {t('showOnHome')}
+          </label>
+          <p className="font-login-body text-login-body-md text-login-on-surface-variant">{t('showOnHomeHint')}</p>
+        </div>
       </section>
 
       <section className={`${CARD_CLASS} flex flex-col gap-login-gutter-md`}>
@@ -458,7 +470,7 @@ function ReviewsCard({ reviews, supported, templateName, onChange }) {
   )
 }
 
-// Related products: chosen by the admin, in order. Empty = other products of the same category.
+// Related products: chosen by the admin, in order. Empty = no related products.
 function RelatedCard({ productId, relatedIds, supported, templateName, onChange }) {
   const { lang: uiLang, t } = useAdminLang()
   const all = useQuery({ queryKey: ['products'], queryFn: () => api('/admin/products') })

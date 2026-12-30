@@ -8,7 +8,7 @@ import Marquee from '../components/Marquee'
 import ProductTeaserCard from '../components/ProductTeaserCard'
 import SectionEyebrow from '../components/SectionEyebrow'
 
-export default function SignaturePieces({ onReady }) {
+export default function SignaturePieces({ onReady, onCollectionChange }) {
   const { lang } = useLang()
   const { content, t } = useLandingContent()
   const copy = content.signature
@@ -24,20 +24,27 @@ export default function SignaturePieces({ onReady }) {
   })
 
   const categoryName = (id) => pick(categories.data?.find((c) => c.id === id)?.names, lang)
-  const featured = useMemo(() => (products.data ?? []).slice(0, 3), [products.data])
+  const featured = useMemo(() => products.data ?? [], [products.data])
 
   const categoryNames = useMemo(() => {
+    const shownIds = new Set(featured.map((product) => product.categoryId))
     const names = (categories.data ?? [])
+      .filter((category) => shownIds.has(category.id))
       .map((category) => pick(category.names, lang))
       .filter(Boolean)
     return [...new Set(names)]
-  }, [categories.data, lang])
+  }, [categories.data, featured, lang])
 
   useEffect(() => {
     if (!products.isPending) onReady()
   }, [products.isPending, onReady])
 
-  const showGrid = !products.isError && (products.isPending || featured.length > 0)
+  useEffect(() => {
+    if (products.isPending) return
+    onCollectionChange?.(!products.isError && featured.length > 0)
+  }, [products.isPending, products.isError, featured.length, onCollectionChange])
+
+  if (products.isError || (!products.isPending && featured.length === 0)) return null
 
   return (
     <section
@@ -65,44 +72,40 @@ export default function SignaturePieces({ onReady }) {
         </div>
       </div>
 
-      {!products.isError && <Marquee items={categoryNames} label={t(copy.categoriesLabel)} />}
+      <Marquee items={categoryNames} label={t(copy.categoriesLabel)} />
 
-      {showGrid && (
-        <>
-          {products.isPending ? (
+      {products.isPending ? (
+        <div
+          role="status"
+          aria-label={t(copy.loading)}
+          className="grid grid-cols-1 gap-login-gutter-lg md:grid-cols-3"
+        >
+          {[0, 1, 2].map((index) => (
             <div
-              role="status"
-              aria-label={t(copy.loading)}
-              className="grid grid-cols-1 gap-login-gutter-lg md:grid-cols-3"
+              key={index}
+              aria-hidden="true"
+              className="overflow-hidden rounded-login-xl border border-login-outline-variant bg-login-surface motion-safe:animate-pulse"
             >
-              {[0, 1, 2].map((index) => (
-                <div
-                  key={index}
-                  aria-hidden="true"
-                  className="overflow-hidden rounded-login-xl border border-login-outline-variant bg-login-surface motion-safe:animate-pulse"
-                >
-                  <div className="aspect-[4/3] w-full bg-login-surface-container-high" />
-                  <div className="space-y-3 p-login-gutter-lg">
-                    <div className="h-3 w-20 rounded-login-sm bg-login-surface-container-high" />
-                    <div className="h-6 w-4/5 rounded-login-sm bg-login-surface-container-high" />
-                    <div className="h-px w-full bg-login-outline-variant" />
-                    <div className="h-4 w-28 rounded-login-sm bg-login-surface-container-high" />
-                  </div>
-                </div>
-              ))}
+              <div className="aspect-[4/3] w-full bg-login-surface-container-high" />
+              <div className="space-y-3 p-login-gutter-lg">
+                <div className="h-3 w-20 rounded-login-sm bg-login-surface-container-high" />
+                <div className="h-6 w-4/5 rounded-login-sm bg-login-surface-container-high" />
+                <div className="h-px w-full bg-login-outline-variant" />
+                <div className="h-4 w-28 rounded-login-sm bg-login-surface-container-high" />
+              </div>
             </div>
-          ) : (
-            <div className="grid grid-cols-1 gap-login-gutter-lg md:grid-cols-3">
-              {featured.map((product) => (
-                <ProductTeaserCard
-                  key={product.id}
-                  product={product}
-                  categoryName={categoryName(product.categoryId)}
-                />
-              ))}
-            </div>
-          )}
-        </>
+          ))}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-login-gutter-lg md:grid-cols-3">
+          {featured.map((product) => (
+            <ProductTeaserCard
+              key={product.id}
+              product={product}
+              categoryName={categoryName(product.categoryId)}
+            />
+          ))}
+        </div>
       )}
     </section>
   )

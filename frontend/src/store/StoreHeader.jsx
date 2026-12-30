@@ -11,17 +11,22 @@ function langButtonClass(active) {
   }`
 }
 
-export default function StoreHeader() {
+export default function StoreHeader({ linkHome = false }) {
   const { lang, setLang } = useLang()
+  const logo = <img src={vitrenaLogo} alt="Vitrina" className="h-8 w-auto mix-blend-screen" />
   return (
     <header className="sticky top-0 z-30 border-b border-login-warm-chestnut bg-login-espresso text-login-ivory-cream">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-login-gutter-md px-login-gutter-lg md:px-login-page-margin">
-        <Link
-          to="/"
-          className="flex items-center gap-login-gutter-sm rounded-login-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-login-accent"
-        >
-          <img src={vitrenaLogo} alt="Vitrina" className="h-8 w-auto mix-blend-screen" />
-        </Link>
+        {linkHome ? (
+          <Link
+            to="/"
+            className="flex items-center gap-login-gutter-sm rounded-login-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-login-accent"
+          >
+            {logo}
+          </Link>
+        ) : (
+          logo
+        )}
 
         <div
           className="inline-flex items-center gap-1 rounded-login-full border border-login-warm-chestnut bg-login-espresso/70 p-1 shadow-sm"

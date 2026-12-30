@@ -2,7 +2,7 @@ import { useLandingContent } from '../content'
 import PillLink from '../components/PillLink'
 import SectionEyebrow from '../components/SectionEyebrow'
 
-export default function ClosingBanner() {
+export default function ClosingBanner({ showCollection = true }) {
   const { lang, content, t } = useLandingContent()
   const banner = content.banner
 
@@ -29,9 +29,11 @@ export default function ClosingBanner() {
           >
             {t(banner.title)}
           </h2>
-          <PillLink href="#collection" arrow magnetic>
-            {t(banner.cta)}
-          </PillLink>
+          {showCollection && (
+            <PillLink href="#collection" arrow magnetic>
+              {t(banner.cta)}
+            </PillLink>
+          )}
         </div>
       </div>
     </section>

@@ -20,11 +20,10 @@ public class ProductController {
         this.service = service;
     }
 
-    // Store: published products, optional ?categoryId= and ?q= (search on name)
+    // Home page: published products with showOnHome=true, newest first
     @GetMapping("/api/public/products")
-    public List<ProductSummaryResponse> listPublished(@RequestParam(required = false) Long categoryId,
-                                                      @RequestParam(required = false) String q) {
-        return service.findPublished(categoryId, q);
+    public List<ProductSummaryResponse> listPublished() {
+        return service.findPublished();
     }
 
     // Product landing page (/p/{slug} on the frontend); drafts return 404

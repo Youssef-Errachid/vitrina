@@ -187,7 +187,7 @@ export default function NotFound({ variant = 'page' }) {
       ref={rootRef}
       className="flex min-h-[100svh] flex-col bg-login-surface-container font-login-body text-login-espresso antialiased"
     >
-      <StoreHeader />
+      <StoreHeader linkHome />
 
       <main className="relative isolate flex flex-1 items-center justify-center overflow-hidden px-login-gutter-lg py-login-section">
         <div

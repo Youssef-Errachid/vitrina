@@ -33,7 +33,7 @@ class RedisProductCacheTest {
     private RedisProductCache cache;
 
     private static final ProductResponse PRODUCT = new ProductResponse(1L, "runner", new BigDecimal("199.00"),
-            new BigDecimal("299.00"), ProductStatus.PUBLISHED, 2L, 3L, "marketplace",
+            new BigDecimal("299.00"), ProductStatus.PUBLISHED, false, 2L, 3L, "marketplace",
             Map.of("ar", new ProductText("حذاء", null), "fr", new ProductText("Basket", "Léger")),
             List.of(), List.of(), List.of(new MediaResponse(7L, MediaKind.IMAGE, "https://x/y.jpg", 0)),
             new ThemeConfig("#ff6600", true, false, true), List.of(), List.of(), List.of());

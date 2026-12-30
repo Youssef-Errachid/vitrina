@@ -237,13 +237,13 @@ class ProductTemplateTest {
     }
 
     @Test
-    void related_defaultsToSameCategory() throws Exception {
+    void related_emptyChoice_showsNone_evenWithSameCategoryPublishedProducts() throws Exception {
         create("a", marketplaceId, "PUBLISHED", "");
         create("hidden", marketplaceId, "DRAFT", "");
         create("runner", marketplaceId, "PUBLISHED", "");
         mockMvc.perform(get("/api/public/products/runner"))
-                .andExpect(jsonPath("$.related", hasSize(1)))
-                .andExpect(jsonPath("$.related[0].slug").value("a"));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.related", hasSize(0)));
     }
 
     @Test

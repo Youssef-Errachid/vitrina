@@ -47,6 +47,7 @@ erDiagram
               decimal price
               decimal old_price
               string status
+              boolean show_on_home
               json theme_config }
     product_translation { bigint product_id PK, FK
                           string lang PK
@@ -96,3 +97,9 @@ erDiagram
   template only changes `product.template_id`. `theme_config` holds template configuration only: colour, visible
   sections and per-template options (`options.<code>`).
 - A product has at most 5 images (image 1 = main image); videos are not counted.
+- `product.show_on_home` (V5) controls the home page: `GET /api/public/products` returns only published products with
+  `show_on_home = true`, newest first. A published product with `show_on_home = false` is still available at `/p/{slug}`.
+  There is no store listing or search.
+- `product_related` stores the admin's manually chosen related products in display order. Only published related
+  products are returned; drafts never appear. An empty choice returns no related products (no automatic same-category
+  fallback).

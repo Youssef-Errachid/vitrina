@@ -9,9 +9,9 @@ import { useLandingContent } from '../content'
 const NAV_CLASS =
   'whitespace-nowrap rounded-login-full px-login-gutter-md py-2 font-login-label text-login-label-sm uppercase tracking-[0.08em] text-login-warm-sand/90 transition-colors duration-login-state-change ease-login-state-change hover:bg-login-roasted-umber hover:text-login-ivory-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-login-accent'
 
-function navLinks(content, t) {
+function navLinks(content, t, showCollection) {
   return [
-    { href: '#collection', label: t(content.header.collection) },
+    ...(showCollection ? [{ href: '#collection', label: t(content.header.collection) }] : []),
     { href: '#craft', label: t(content.header.craft) },
     { href: '#atelier', label: t(content.header.atelier) },
   ]
@@ -73,8 +73,8 @@ function LanguageSwitcher({ content, t }) {
   )
 }
 
-function MobileMenu({ content, t, onClose, menuRef }) {
-  const links = navLinks(content, t)
+function MobileMenu({ content, t, onClose, menuRef, showCollection }) {
+  const links = navLinks(content, t, showCollection)
   return createPortal(
     <div
       ref={menuRef}
@@ -143,10 +143,10 @@ function MobileMenu({ content, t, onClose, menuRef }) {
   )
 }
 
-export default function LandingHeader({ menuOpen, onOpenMenu, onCloseMenu }) {
+export default function LandingHeader({ menuOpen, onOpenMenu, onCloseMenu, showCollection = true }) {
   const { content, t } = useLandingContent()
   const menuRef = useRef(null)
-  const links = navLinks(content, t)
+  const links = navLinks(content, t, showCollection)
 
   useEffect(() => {
     if (!menuOpen) return
@@ -231,7 +231,13 @@ export default function LandingHeader({ menuOpen, onOpenMenu, onCloseMenu }) {
       </header>
 
       {menuOpen && (
-        <MobileMenu content={content} t={t} onClose={onCloseMenu} menuRef={menuRef} />
+        <MobileMenu
+          content={content}
+          t={t}
+          onClose={onCloseMenu}
+          menuRef={menuRef}
+          showCollection={showCollection}
+        />
       )}
     </>
   )

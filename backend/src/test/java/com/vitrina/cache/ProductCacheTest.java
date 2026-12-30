@@ -87,11 +87,16 @@ class ProductCacheTest {
     }
 
     private String body(String enName) {
+        return body(enName, true);
+    }
+
+    private String body(String enName, boolean showOnHome) {
         return """
                 {"categoryId": %d, "templateId": %d, "slug": "runner", "price": 199, "status": "PUBLISHED",
+                 "showOnHome": %s,
                  "translations": {"ar": {"name": "حذاء"}, "fr": {"name": "Basket"}, "en": {"name": "%s"}},
                  "features": [], "faqs": []}
-                """.formatted(categoryId, templateId, enName);
+                """.formatted(categoryId, templateId, showOnHome, enName);
     }
 
     @Test
@@ -134,5 +139,33 @@ class ProductCacheTest {
                         .contentType(MediaType.APPLICATION_JSON).content(body("Runner")))
                 .andExpect(status().isCreated());
         mockMvc.perform(get("/api/public/products/runner")).andExpect(status().isOk());
+    }
+
+    @Test
+    void changingShowOnHome_refreshesCachedList() throws Exception {
+        String created = mockMvc.perform(post("/api/admin/products")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("SCOPE_ADMIN")))
+                        .contentType(MediaType.APPLICATION_JSON).content(body("Runner")))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        long id = ((Number) com.jayway.jsonpath.JsonPath.read(created, "$.id")).longValue();
+
+        mockMvc.perform(get("/api/public/products"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].slug").value("runner"));
+        mockMvc.perform(put("/api/admin/products/{id}", id)
+                        .with(jwt().authorities(new SimpleGrantedAuthority("SCOPE_ADMIN")))
+                        .contentType(MediaType.APPLICATION_JSON).content(body("Runner", false)))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/public/products"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isEmpty());
+        mockMvc.perform(put("/api/admin/products/{id}", id)
+                        .with(jwt().authorities(new SimpleGrantedAuthority("SCOPE_ADMIN")))
+                        .contentType(MediaType.APPLICATION_JSON).content(body("Runner", true)))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/public/products"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].slug").value("runner"));
     }
 }
