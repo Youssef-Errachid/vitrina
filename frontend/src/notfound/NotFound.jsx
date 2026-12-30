@@ -1,6 +1,6 @@
-import { useContext, useEffect, useId, useRef, useState } from 'react'
+import { useContext, useEffect, useRef } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
-import { ArrowLeft, Home, LayoutDashboard, Search, Store } from 'lucide-react'
+import { ArrowLeft, Home, LayoutDashboard } from 'lucide-react'
 import { LangContext } from '../store/langContext'
 import { translate } from '../store/i18n'
 import StoreHeader from '../store/StoreHeader'
@@ -40,8 +40,6 @@ export default function NotFound({ variant = 'page' }) {
   const langContext = useContext(LangContext)
   const lang = isAdmin ? 'en' : (langContext?.lang ?? 'en')
   const t = isAdmin ? (key, vars) => translate('en', key, vars) : langContext.t
-  const searchId = useId()
-  const [query, setQuery] = useState('')
   const canGoBack = !isAdmin && previousEntryIsOnSite(location)
 
   useNotFoundMotion(rootRef, { variant, lang })
@@ -83,12 +81,6 @@ export default function NotFound({ variant = 'page' }) {
         title: t(isProduct ? 'notFoundTitleProduct' : 'notFoundTitlePage'),
         text: t(isProduct ? 'notFoundTextProduct' : 'notFoundTextPage'),
       }
-
-  const onSearchSubmit = (event) => {
-    event.preventDefault()
-    const trimmed = query.trim()
-    navigate(trimmed ? `/shop?q=${encodeURIComponent(trimmed)}` : '/shop')
-  }
 
   const heading = (
     <h1
@@ -132,13 +124,6 @@ export default function NotFound({ variant = 'page' }) {
           >
             <Home size={16} aria-hidden="true" />
             <span>{t('backHome')}</span>
-          </Link>
-          <Link
-            to="/shop"
-            className={`inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-login-full border border-login-outline bg-login-surface px-6 py-2.5 font-login-label text-login-label-lg text-login-espresso transition-colors duration-login-state-change ease-login-state-change hover:bg-login-surface-container-high focus-visible:ring-offset-login-surface-container sm:w-auto ${FOCUS_RING}`}
-          >
-            <Store size={16} aria-hidden="true" />
-            <span>{t('browseCatalog')}</span>
           </Link>
           {canGoBack && (
             <button
@@ -241,33 +226,6 @@ export default function NotFound({ variant = 'page' }) {
           >
             {copy.text}
           </p>
-
-          <form
-            data-nf="search"
-            action="/shop"
-            method="get"
-            role="search"
-            onSubmit={onSearchSubmit}
-            className="relative mt-login-gutter-xs w-full max-w-md"
-          >
-            <label htmlFor={searchId} className="sr-only">
-              {t('searchLabel')}
-            </label>
-            <Search
-              size={18}
-              aria-hidden="true"
-              className="pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 text-login-warm-chestnut"
-            />
-            <input
-              id={searchId}
-              name="q"
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder={t('search')}
-              className="h-11 w-full rounded-login-full border border-login-muted-taupe bg-login-surface ps-12 pe-4 font-login-body text-login-body-md text-login-espresso placeholder:text-login-warm-chestnut transition-colors duration-login-state-change ease-login-state-change focus:border-login-accent focus:outline-none focus:ring-1 focus:ring-login-accent"
-            />
-          </form>
 
           {actions}
         </div>

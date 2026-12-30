@@ -1,4 +1,3 @@
-import { Link } from 'react-router'
 import { pick } from './i18n'
 import { useLang } from './useLang'
 
@@ -60,15 +59,6 @@ export function Faq({ faqs, className = '', itemClassName = 'border-b border-[#E
         )
       })}
     </div>
-  )
-}
-
-export function ExploreLink({ className }) {
-  const { t } = useLang()
-  return (
-    <Link to="/shop" className={`block w-full rounded-xl px-6 py-3 text-center font-semibold ${className}`}>
-      {t('explore')}
-    </Link>
   )
 }
 

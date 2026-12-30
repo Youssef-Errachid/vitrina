@@ -21,8 +21,6 @@ export const landingContent = {
     collection: entry('Collection', 'Collection', 'التشكيلة'),
     craft: entry('Craft', 'Savoir-faire', 'الحرفة'),
     atelier: entry('Atelier', 'Atelier', 'الورشة'),
-    catalog: entry('Catalog', 'Catalogue', 'المتجر'),
-    shop: entry('Shop collection', 'Découvrir la collection', 'تسوق التشكيلة'),
     openMenu: entry('Open menu', 'Ouvrir le menu', 'افتح القائمة'),
     closeMenu: entry('Close menu', 'Fermer le menu', 'أغلق القائمة'),
     mobileNavLabel: entry('Mobile navigation', 'Navigation mobile', 'قائمة التنقل للجوال'),
@@ -73,9 +71,6 @@ export const landingContent = {
   signature: {
     eyebrow: entry('The Edit', 'La Sélection', 'المختارات'),
     title: entry('Signature pieces', 'Pièces signature', 'قطع مميزة'),
-    viewAllOne: entry('View all 1 product', 'Voir le produit', 'عرض المنتج'),
-    viewAllMany: entry('View all {count} products', 'Voir les {count} produits', 'عرض كل المنتجات ({count})'),
-    browseCatalog: entry('Browse the catalog', 'Parcourir le catalogue', 'تصفح المتجر'),
     loading: entry('Loading products', 'Chargement des produits', 'جارٍ تحميل المنتجات'),
     categoriesLabel: entry('Product categories', 'Catégories de produits', 'فئات المنتجات'),
   },

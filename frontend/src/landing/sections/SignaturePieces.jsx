@@ -5,7 +5,6 @@ import { pick } from '../lang'
 import { useLang } from '../../store/useLang'
 import { useLandingContent } from '../content'
 import Marquee from '../components/Marquee'
-import PillLink from '../components/PillLink'
 import ProductTeaserCard from '../components/ProductTeaserCard'
 import SectionEyebrow from '../components/SectionEyebrow'
 
@@ -25,7 +24,6 @@ export default function SignaturePieces({ onReady }) {
   })
 
   const categoryName = (id) => pick(categories.data?.find((c) => c.id === id)?.names, lang)
-  const count = products.data?.length
   const featured = useMemo(() => (products.data ?? []).slice(0, 3), [products.data])
 
   const categoryNames = useMemo(() => {
@@ -38,10 +36,6 @@ export default function SignaturePieces({ onReady }) {
   useEffect(() => {
     if (!products.isPending) onReady()
   }, [products.isPending, onReady])
-
-  let pillLabel = t(copy.browseCatalog)
-  if (count === 1) pillLabel = t(copy.viewAllOne)
-  else if (count > 1) pillLabel = t(copy.viewAllMany, { count })
 
   const showGrid = !products.isError && (products.isPending || featured.length > 0)
 
@@ -69,10 +63,6 @@ export default function SignaturePieces({ onReady }) {
             {t(copy.title)}
           </h2>
         </div>
-
-        <PillLink to="/shop" variant="outlined" arrow className="self-start sm:self-auto">
-          {pillLabel}
-        </PillLink>
       </div>
 
       {!products.isError && <Marquee items={categoryNames} label={t(copy.categoriesLabel)} />}

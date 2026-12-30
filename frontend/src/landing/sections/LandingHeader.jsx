@@ -5,7 +5,6 @@ import vitrenaLogo from '../../assets/landing/vitrenaLogo.webp'
 import { LANDING_LANGS } from '../lang'
 import { useLang } from '../../store/useLang'
 import { useLandingContent } from '../content'
-import PillLink from '../components/PillLink'
 
 const NAV_CLASS =
   'whitespace-nowrap rounded-login-full px-login-gutter-md py-2 font-login-label text-login-label-sm uppercase tracking-[0.08em] text-login-warm-sand/90 transition-colors duration-login-state-change ease-login-state-change hover:bg-login-roasted-umber hover:text-login-ivory-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-login-accent'
@@ -15,7 +14,6 @@ function navLinks(content, t) {
     { href: '#collection', label: t(content.header.collection) },
     { href: '#craft', label: t(content.header.craft) },
     { href: '#atelier', label: t(content.header.atelier) },
-    { to: '/shop', label: t(content.header.catalog) },
   ]
 }
 
@@ -137,9 +135,6 @@ function MobileMenu({ content, t, onClose, menuRef }) {
           </a>
         ))}
         <div data-anim="mobile-link" className="flex flex-wrap items-center gap-login-gutter-md pt-login-gutter-md">
-          <PillLink to="/shop" arrow magnetic onClick={onClose}>
-            {t(content.header.shop)}
-          </PillLink>
           <LanguageSwitcher content={content} t={t} />
         </div>
       </nav>
@@ -221,14 +216,6 @@ export default function LandingHeader({ menuOpen, onOpenMenu, onCloseMenu }) {
             <div className="hidden sm:block">
               <LanguageSwitcher content={content} t={t} />
             </div>
-            <PillLink
-              to="/shop"
-              arrow
-              magnetic
-              className="hidden !px-login-gutter-md !py-2 shadow-md shadow-black/10 lg:inline-flex lg:whitespace-nowrap"
-            >
-              {t(content.header.shop)}
-            </PillLink>
             <button
               type="button"
               onClick={onOpenMenu}

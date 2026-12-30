@@ -34,7 +34,7 @@ export default function LandingFooter() {
 
         <div className="flex items-center gap-login-gutter-lg">
           <a
-            href="/shop"
+            href="#collection"
             className="inline-flex min-h-6 items-center font-login-label text-login-label-sm uppercase text-login-warm-chestnut transition-colors duration-login-state-change ease-login-state-change hover:text-login-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-login-accent"
           >
             {t(footer.catalog)}

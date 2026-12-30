@@ -49,7 +49,7 @@ export default function Hero() {
             data-anim="hero-actions"
             className="flex flex-wrap items-center gap-login-gutter-md pt-login-gutter-xs"
           >
-            <PillLink to="/shop" arrow magnetic>
+            <PillLink href="#collection" arrow magnetic>
               {t(hero.explore)}
             </PillLink>
             <PillLink href="#craft" variant="secondary">
