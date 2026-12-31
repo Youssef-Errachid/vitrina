@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { api } from '../lib/api'
 import { getAttributionForOrder } from '../lib/attribution'
+import { normalizeMoroccanPhone } from '../lib/phone'
 import { getMetaTrackingPayload, trackInitiateCheckout, trackPurchase } from '../lib/metaPixel'
 import { pick } from './i18n'
 import { STORE_WHATSAPP } from './storeConfig'
@@ -51,6 +52,8 @@ function readDraft(productId) {
 export default function OrderForm({ product, preview = false, styles }) {
   const { lang, t, money } = useLang()
   const [form, setForm] = useState(() => (preview ? EMPTY_FORM : readDraft(product.id)))
+  const [phoneError, setPhoneError] = useState(null)
+  const phoneRef = useRef(null)
   const name = pick(product.translations, lang)?.name
 
   // Keep typed values when the visitor opens the privacy page and comes back.
@@ -70,6 +73,8 @@ export default function OrderForm({ product, preview = false, styles }) {
         method: 'POST',
         body: {
           ...form,
+          phone: normalizeMoroccanPhone(form.phone) ?? form.phone,
+          lang,
           productId: product.id,
           quantity: Number(form.quantity),
           attribution: getAttributionForOrder(),
@@ -100,6 +105,9 @@ export default function OrderForm({ product, preview = false, styles }) {
   const set = (field) => (e) => {
     firstInteraction()
     setForm((f) => ({ ...f, [field]: e.target.value }))
+    if (field === 'phone' && phoneError && normalizeMoroccanPhone(e.target.value)) {
+      setPhoneError(null)
+    }
   }
   const total = Number(product.price) * Number(form.quantity || 1)
 
@@ -129,10 +137,15 @@ export default function OrderForm({ product, preview = false, styles }) {
     )
   }
 
-  const field = (key, input) => (
+  const field = (key, input, error = null) => (
     <label className="block">
       <span className="mb-1 block text-sm font-medium">{t(key)}</span>
       {input}
+      {error && (
+        <span id="order-phone-error" role="alert" className="mt-1 block text-sm text-[#BA1A1A]">
+          {t(error)}
+        </span>
+      )}
     </label>
   )
 
@@ -141,23 +154,32 @@ export default function OrderForm({ product, preview = false, styles }) {
       className={`space-y-3 ${styles.card}`}
       onSubmit={(e) => {
         e.preventDefault()
-        if (!preview) order.mutate()
+        if (preview) return
+        if (!normalizeMoroccanPhone(form.phone)) {
+          setPhoneError('errorInvalidPhone')
+          phoneRef.current?.focus()
+          return
+        }
+        setPhoneError(null)
+        order.mutate()
       }}
     >
       <h2 className="text-xl font-bold">{t('orderTitle')}</h2>
       {field('name', <input required maxLength={150} autoComplete="name" className={styles.input}
                             onFocus={firstInteraction}
                             value={form.customerName} onChange={set('customerName')} />)}
-      {field('phone', <input required type="tel" dir="ltr" inputMode="tel" autoComplete="tel"
-                             pattern="\+?[0-9][0-9 .\-]{7,24}" placeholder="06 12 34 56 78" className={styles.input}
+      {field('phone', <input ref={phoneRef} type="tel" dir="ltr" inputMode="tel" autoComplete="tel"
+                             placeholder="06 12 34 56 78" className={styles.input}
+                             aria-invalid={phoneError ? 'true' : undefined}
+                             aria-describedby={phoneError ? 'order-phone-error' : undefined}
                              onFocus={firstInteraction}
-                             value={form.phone} onChange={set('phone')} />)}
+                             value={form.phone} onChange={set('phone')} />, phoneError)}
       {field('city', <input required maxLength={100} autoComplete="address-level2" className={styles.input}
                             onFocus={firstInteraction}
                             value={form.city} onChange={set('city')} />)}
-      {field('address', <textarea required rows={2} maxLength={500} autoComplete="street-address" className={styles.input}
-                                  onFocus={firstInteraction}
-                                  value={form.address} onChange={set('address')} />)}
+      {field('addressOptional', <textarea rows={2} maxLength={500} autoComplete="street-address" className={styles.input}
+                                          onFocus={firstInteraction}
+                                          value={form.address} onChange={set('address')} />)}
       {field('quantity', <input required type="number" min={1} max={100} className={styles.input}
                                 onFocus={firstInteraction}
                                 value={form.quantity} onChange={set('quantity')} />)}

@@ -1,4 +1,3 @@
-import { displayName } from './langs'
 import { formatMAD } from './format'
 
 // wa.me needs the international number without "+".
@@ -10,11 +9,34 @@ export function whatsappNumber(phone) {
   return digits
 }
 
-// Prefilled message the admin sends to confirm the order. Edit the wording here.
+const MESSAGES = {
+  ar: (order, items, total) =>
+    `مرحباً ${order.customerName}، شكراً على طلبك رقم #${order.id} (${items})، المجموع ${total}، الدفع عند الاستلام. ` +
+    (order.address
+      ? `هل يمكنك تأكيد العنوان: ${order.address}، ${order.city}؟`
+      : `ما هو عنوان التوصيل الخاص بك في ${order.city}؟`),
+  fr: (order, items, total) =>
+    `Bonjour ${order.customerName}, merci pour votre commande n°${order.id} (${items}), total ${total}, paiement à la livraison. ` +
+    (order.address
+      ? `Pouvez-vous confirmer votre adresse : ${order.address}, ${order.city} ?`
+      : `Quelle est votre adresse de livraison à ${order.city} ?`),
+  en: (order, items, total) =>
+    `Hello ${order.customerName}, thank you for your order #${order.id} (${items}), total ${total}, cash on delivery. ` +
+    (order.address
+      ? `Can you confirm your address: ${order.address}, ${order.city}?`
+      : `What is your delivery address in ${order.city}?`),
+}
+
+function productName(names, lang) {
+  return names?.[lang] || names?.fr || names?.en || names?.ar || '—'
+}
+
+// Prefilled message the admin sends to confirm the order in the customer's language.
 export function whatsappLink(order) {
-  const items = order.items.map((i) => `${displayName(i.productNames)} x${i.quantity}`).join(', ')
-  const text =
-    `Hello ${order.customerName}, thank you for your order #${order.id} (${items}), ` +
-    `total ${formatMAD(order.total)}, cash on delivery. Can you confirm your address: ${order.address}, ${order.city}?`
+  const lang = ['ar', 'fr', 'en'].includes(order.lang) ? order.lang : 'fr'
+  const items = order.items
+    .map((i) => `${productName(i.productNames, lang)} x${i.quantity}`)
+    .join(', ')
+  const text = MESSAGES[lang](order, items, formatMAD(order.total))
   return `https://wa.me/${whatsappNumber(order.phone)}?text=${encodeURIComponent(text)}`
 }

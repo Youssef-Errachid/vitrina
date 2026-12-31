@@ -8,6 +8,7 @@ import org.hibernate.type.SqlTypes;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -29,7 +30,7 @@ public class CustomerOrder {
     @Column(nullable = false, length = 100)
     private String city;
 
-    @Column(nullable = false, length = 500)
+    @Column(length = 500)
     private String address;
 
     // Column is VARCHAR(20); keep Hibernate from expecting a MySQL ENUM.
@@ -37,6 +38,15 @@ public class CustomerOrder {
     @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(nullable = false, length = 20)
     private OrderStatus status = OrderStatus.NEW;
+
+    @Column(length = 2)
+    private String lang;
+
+    @Column(length = 1000)
+    private String note;
+
+    @Column(name = "duplicate_of_order_id")
+    private Long duplicateOfOrderId;
 
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -67,12 +77,17 @@ public class CustomerOrder {
     protected CustomerOrder() {
     }
 
-    public CustomerOrder(String customerName, String phone, String city, String address) {
+    public CustomerOrder(String customerName, String phone, String city, String address, String lang) {
         this.customerName = customerName;
         this.phone = phone;
         this.city = city;
         this.address = address;
-        this.createdAt = LocalDateTime.now();
+        this.lang = lang;
+        this.createdAt = LocalDateTime.now(ZoneOffset.UTC);
+    }
+
+    public CustomerOrder(String customerName, String phone, String city, String address) {
+        this(customerName, phone, city, address, null);
     }
 
     public void addItem(Product product, int quantity, BigDecimal unitPrice) {
@@ -81,6 +96,18 @@ public class CustomerOrder {
 
     public void changeStatus(OrderStatus next) {
         this.status = next;
+    }
+
+    public void changeDetails(String customerName, String phone, String city, String address, String note) {
+        this.customerName = customerName;
+        this.phone = phone;
+        this.city = city;
+        this.address = address;
+        this.note = note;
+    }
+
+    public void markDuplicateOf(Long orderId) {
+        this.duplicateOfOrderId = orderId;
     }
 
     public void addAttribution(String utmSource, String utmMedium, String utmCampaign,
@@ -102,6 +129,9 @@ public class CustomerOrder {
     public String getPhone() { return phone; }
     public String getCity() { return city; }
     public String getAddress() { return address; }
+    public String getLang() { return lang; }
+    public String getNote() { return note; }
+    public Long getDuplicateOfOrderId() { return duplicateOfOrderId; }
     public OrderStatus getStatus() { return status; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public String getUtmSource() { return utmSource; }

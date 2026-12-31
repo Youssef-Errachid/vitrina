@@ -57,3 +57,33 @@ export async function api(path, { method = 'GET', body, formData } = {}) {
 
   return res.status === 204 ? null : res.json()
 }
+
+// Authenticated binary download (CSV export). The token stays in the Authorization header.
+export async function apiDownload(path) {
+  const headers = {}
+  const token = getToken()
+  if (token) headers.Authorization = `Bearer ${token}`
+
+  const res = await fetch(`/api${path}`, { headers })
+
+  if (res.status === 401 && path.startsWith('/admin')) {
+    clearToken()
+    window.location.assign('/admin/login')
+    throw new ApiError(401, FALLBACK_MESSAGES[401])
+  }
+
+  if (!res.ok) {
+    let message
+    try {
+      message = (await res.json()).message
+    } catch {
+      // body was not JSON
+    }
+    if (!message || message.startsWith('Validation failed')) {
+      message = FALLBACK_MESSAGES[res.status] ?? `Request failed (${res.status}).`
+    }
+    throw new ApiError(res.status, message)
+  }
+
+  return res.blob()
+}

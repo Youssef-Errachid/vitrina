@@ -41,8 +41,11 @@ The client sends only the product ID and quantity. The server reads the price fr
 ```mermaid
 stateDiagram-v2
     [*] --> NEW
+    NEW --> NO_ANSWER
     NEW --> CONFIRMED
     NEW --> CANCELLED
+    NO_ANSWER --> CONFIRMED
+    NO_ANSWER --> CANCELLED
     CONFIRMED --> SHIPPED
     CONFIRMED --> CANCELLED
     SHIPPED --> DELIVERED

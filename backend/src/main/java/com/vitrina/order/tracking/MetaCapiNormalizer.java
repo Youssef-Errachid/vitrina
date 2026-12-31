@@ -1,5 +1,7 @@
 package com.vitrina.order.tracking;
 
+import com.vitrina.order.phone.MoroccanPhone;
+
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -15,18 +17,7 @@ final class MetaCapiNormalizer {
 
     // Digits with country code; Moroccan 05/06/07 local numbers become 212...
     static String normalizePhone(String phone) {
-        if (phone == null) {
-            return "";
-        }
-        String digits = phone.replaceAll("[^0-9]", "");
-        if (digits.startsWith("00")) {
-            digits = digits.substring(2);
-        }
-        if (digits.length() == 10
-                && (digits.startsWith("05") || digits.startsWith("06") || digits.startsWith("07"))) {
-            digits = "212" + digits.substring(1);
-        }
-        return digits;
+        return MoroccanPhone.toCapiDigits(phone);
     }
 
     // Lowercase, no accents, punctuation or spaces.

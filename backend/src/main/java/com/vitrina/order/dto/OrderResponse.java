@@ -16,5 +16,8 @@ public record OrderResponse(
         LocalDateTime createdAt,
         List<OrderItemResponse> items,
         BigDecimal total,
-        AttributionResponse attribution) {
+        AttributionResponse attribution,
+        String lang,
+        String note,
+        Long duplicateOfOrderId) {
 }

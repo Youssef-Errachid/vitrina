@@ -49,6 +49,12 @@ Meta tracking is consent-based and optional:
   `META_TEST_EVENT_CODE` is optional and only for Meta Events Manager test events.
 - Leave any value empty to disable that part. Never commit real tokens.
 
+Telegram new-order notifications are optional: set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` to enable
+them. Leave either value empty to disable notifications silently. Set `APP_PUBLIC_URL` to the public store URL
+used in the admin order link (for example `https://your-domain`); in production it defaults to
+`https://${DOMAIN}` via `compose.prod.yaml`. Notifications are sent asynchronously after the order is saved and
+never include the customer's name, phone or address. A Telegram failure never affects the order.
+
 Tests (H2, no Docker needed): `cd backend && ./mvnw test`
 
 ## Deployment (Docker)
@@ -76,7 +82,10 @@ docker compose -f compose.prod.yaml --env-file .env.prod exec mysql \
 
 Notes:
 - The app container has no public port; only Caddy reaches it. This keeps the client IP used by the order rate limit trustworthy.
-- Containers use the `Africa/Casablanca` timezone (statistics days, order times).
+- Everything runs in UTC (`TZ=UTC`, `-Duser.timezone=UTC`, `app.timezone=UTC`, JDBC/MySQL session UTC):
+  order timestamps, statistics day boundaries, admin dates and CSV exports all show the same UTC time.
+  Morocco permanently returned to GMT+0 on 2026-09-20; UTC avoids relying on a possibly outdated JDK/MySQL
+  timezone database and has no DST. `./mvnw spring-boot:run` and `./mvnw test` use UTC automatically.
 - Data lives in Docker volumes (`mysql_data`, `caddy_data`). Images and videos are in Cloudinary.
 
 ## Product templates

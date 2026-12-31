@@ -3,6 +3,7 @@ package com.vitrina.order;
 import com.jayway.jsonpath.JsonPath;
 import com.vitrina.category.entity.Category;
 import com.vitrina.category.repository.CategoryRepository;
+import com.vitrina.order.notification.TelegramNotifier;
 import com.vitrina.order.repository.OrderRepository;
 import com.vitrina.order.service.OrderRateLimiter;
 import com.vitrina.order.service.PhoneOrderRateLimiter;
@@ -69,6 +70,7 @@ class OrderControllerTest {
     // No real Meta API calls in tests.
     @MockitoBean MetaCapiClient metaCapiClient;
     @MockitoBean MetaCapiSettings metaCapiSettings;
+    @MockitoBean TelegramNotifier telegramNotifier;
 
     private Long publishedId;
     private Long draftId;
@@ -76,7 +78,7 @@ class OrderControllerTest {
     @BeforeEach
     void setUp() {
         clean();
-        Mockito.reset(metaCapiClient, metaCapiSettings);
+        Mockito.reset(metaCapiClient, metaCapiSettings, telegramNotifier);
         Category category = categories.save(new Category("shoes",
                 Map.of("ar", "أحذية", "fr", "Chaussures", "en", "Shoes")));
         publishedId = products.save(product(category, "runner", ProductStatus.PUBLISHED)).getId();
@@ -412,11 +414,12 @@ class OrderControllerTest {
 
         mockMvc.perform(get("/api/admin/orders").with(admin()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(2)));
+                .andExpect(jsonPath("$.items", hasSize(2)))
+                .andExpect(jsonPath("$.totalItems").value(2));
         mockMvc.perform(get("/api/admin/orders").param("status", "NEW").with(admin()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(1)))
-                .andExpect(jsonPath("$[0].status").value("NEW"));
+                .andExpect(jsonPath("$.items", hasSize(1)))
+                .andExpect(jsonPath("$.items[0].status").value("NEW"));
     }
 
     @Test
