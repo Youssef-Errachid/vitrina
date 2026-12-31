@@ -1,19 +1,43 @@
 import { useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../lib/api'
 import { byLang, displayName, LANGS } from '../../lib/langs'
 import { slugify } from '../../lib/format'
 import { useAdminLang } from '../adminLangContext'
 import { adminLangLabel } from '../i18n'
+import { invalidateAdminQueries } from '../invalidation'
+import { ListSearch, Pagination, SortControls } from '../listControls'
+import { useAdminListState, useClampPage } from '../listState'
 import { Button, Card, ErrorMessage, Field, inputClass, Loading, PageHeader } from '../ui'
 
+const PAGE_SIZE = 20
 const EMPTY = { id: null, slug: '', names: byLang(() => '') }
 
 export default function CategoriesPage() {
   const { lang, t } = useAdminLang()
   const queryClient = useQueryClient()
   const [form, setForm] = useState(EMPTY)
-  const categories = useQuery({ queryKey: ['categories'], queryFn: () => api('/public/categories') })
+  const list = useAdminListState({ defaultSort: 'slug', defaultDir: 'asc' })
+  const { q, search, setSearch, page, setPage, sort, dir, setSort, toggleDir } = list
+
+  const categories = useQuery({
+    queryKey: ['categories', { q, page, sort, dir, lang }],
+    queryFn: () => {
+      const query = new URLSearchParams({
+        page: String(page),
+        size: String(PAGE_SIZE),
+        lang,
+        sort,
+        dir,
+      })
+      if (q) query.set('q', q)
+      return api(`/admin/categories?${query.toString()}`)
+    },
+    placeholderData: keepPreviousData,
+    refetchOnWindowFocus: true,
+  })
+
+  useClampPage(categories, page, setPage)
 
   const save = useMutation({
     mutationFn: ({ id, slug, names }) =>
@@ -22,26 +46,36 @@ export default function CategoriesPage() {
         : api('/admin/categories', { method: 'POST', body: { slug, names } }),
     onSuccess: () => {
       setForm(EMPTY)
-      queryClient.invalidateQueries({ queryKey: ['categories'] })
+      invalidateAdminQueries(queryClient)
     },
   })
 
   const remove = useMutation({
     mutationFn: (id) => api(`/admin/categories/${id}`, { method: 'DELETE' }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['categories'] }),
+    onSuccess: () => invalidateAdminQueries(queryClient),
   })
 
   function setName(lang, value) {
     setForm((f) => ({ ...f, names: { ...f.names, [lang]: value } }))
   }
 
+  const items = categories.data?.items ?? []
+  const count = categories.data?.totalItems
+  const sortOptions = [
+    { value: 'slug', label: t('sortSlug') },
+    { value: 'name', label: t('sortName') },
+    { value: 'productCount', label: t('sortProductCount') },
+  ]
+
   return (
     <>
-      <PageHeader
-        title={t('categoriesTitle')}
-        description={t('categoriesDescription')}
-        className="mb-6"
-      />
+      <PageHeader title={t('categoriesTitle')} description={t('categoriesDescription')} className="mb-6">
+        {count !== undefined && (
+          <span className="font-login-mono text-login-mono-sm text-login-warm-chestnut tabular-nums">
+            {t('categoryCount', { count })}
+          </span>
+        )}
+      </PageHeader>
 
       <Card className="mb-6">
         <form
@@ -95,40 +129,75 @@ export default function CategoriesPage() {
         </form>
       </Card>
 
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <ListSearch
+          value={search}
+          onChange={setSearch}
+          label={t('searchCategories')}
+          placeholder={t('searchCategoriesPlaceholder')}
+        />
+        <SortControls
+          sort={sort}
+          dir={dir}
+          onSortChange={setSort}
+          onToggleDir={toggleDir}
+          options={sortOptions}
+        />
+      </div>
+
       <ErrorMessage error={categories.error ?? remove.error} />
       {categories.isPending ? (
         <Loading />
-      ) : categories.data?.length === 0 ? (
-        <p className="text-sm text-slate-500">{t('noCategories')}</p>
+      ) : items.length === 0 ? (
+        <p className="text-sm text-slate-500">
+          {q ? t('noCategoriesMatch') : t('noCategories')}
+        </p>
       ) : (
-        <ul className="space-y-2">
-          {categories.data?.map((c) => (
-            <li key={c.id}>
-              <Card className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <p className="font-medium text-slate-900">
-                    {c.names.en} · {c.names.fr} · <span dir="rtl">{c.names.ar}</span>
-                  </p>
-                  <p className="text-xs text-slate-500">/{c.slug}</p>
-                </div>
-                <div className="flex gap-2">
-                  <Button variant="secondary" onClick={() => { setForm(c); save.reset() }}>
-                    {t('edit')}
-                  </Button>
-                  <Button
-                    variant="danger"
-                    disabled={remove.isPending}
-                    onClick={() => {
-                      if (confirm(t('deleteCategoryConfirm', { name: displayName(c.names, lang) }))) remove.mutate(c.id)
-                    }}
-                  >
-                    {t('delete')}
-                  </Button>
-                </div>
-              </Card>
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul className="space-y-2">
+            {items.map((c) => (
+              <li key={c.id}>
+                <Card className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p className="font-medium text-slate-900">
+                      {c.names.en} · {c.names.fr} · <span dir="rtl">{c.names.ar}</span>
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      /{c.slug} · {t('productCount', { count: c.productCount })}
+                    </p>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button
+                      variant="secondary"
+                      onClick={() => {
+                        setForm({ id: c.id, slug: c.slug, names: c.names })
+                        save.reset()
+                      }}
+                    >
+                      {t('edit')}
+                    </Button>
+                    <Button
+                      variant="danger"
+                      disabled={remove.isPending}
+                      onClick={() => {
+                        if (confirm(t('deleteCategoryConfirm', { name: displayName(c.names, lang) }))) remove.mutate(c.id)
+                      }}
+                    >
+                      {t('delete')}
+                    </Button>
+                  </div>
+                </Card>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-4">
+            <Pagination
+              page={page}
+              totalPages={categories.data?.totalPages ?? 0}
+              onPageChange={setPage}
+            />
+          </div>
+        </>
       )}
     </>
   )

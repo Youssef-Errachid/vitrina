@@ -1,4 +1,4 @@
-import { useEffect, useId } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useLocation, useParams } from 'react-router'
 import { api } from '../lib/api'
@@ -16,7 +16,17 @@ export default function ProductPage() {
   const { slug } = useParams()
   const location = useLocation()
   const { lang, t } = useLang()
-  const product = useQuery({ queryKey: ['store-product', slug], queryFn: () => api(`/public/products/${slug}`) })
+  const lastFetched = useRef(0)
+  const product = useQuery({
+    queryKey: ['store-product', slug],
+    queryFn: () => api(`/public/products/${slug}`),
+    // Refetch on focus only when the cached product is older than one minute,
+    // so price and availability stay current without re-sending visits/Meta events.
+    refetchOnWindowFocus: () => Date.now() - lastFetched.current > 60_000,
+    onSuccess: () => {
+      lastFetched.current = Date.now()
+    },
+  })
   const viewId = useId()
 
   // Capture ad-click attribution on product page loads; stored for the session.

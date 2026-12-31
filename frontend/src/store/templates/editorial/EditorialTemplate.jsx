@@ -19,7 +19,7 @@ const serif = 'font-serif'
 export default function EditorialTemplate({ product, text, preview, show, options }) {
   const { lang, t } = useLang()
   const { main, images, videos } = splitMedia(product.media ?? [])
-  const categoryName = useCategoryName(product.categoryId, lang)
+  const categoryName = useCategoryName(product.categoryNames, lang)
   const features = show.features ? (product.features ?? []).map((f) => pick(f.texts, lang)) : []
   const reviews = show.reviews ? product.reviews ?? [] : []
   const faqs = show.faq ? product.faqs ?? [] : []

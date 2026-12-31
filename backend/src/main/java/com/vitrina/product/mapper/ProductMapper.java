@@ -18,6 +18,7 @@ import java.util.Map;
 public interface ProductMapper {
 
     @Mapping(target = "categoryId", source = "category.id")
+    @Mapping(target = "categoryNames", source = "category.names")
     @Mapping(target = "templateId", source = "template.id")
     @Mapping(target = "templateCode", source = "template.code")
     @Mapping(target = "theme", source = "themeConfig", qualifiedByName = "readTheme")
@@ -41,6 +42,7 @@ public interface ProductMapper {
     }
 
     @Mapping(target = "categoryId", source = "category.id")
+    @Mapping(target = "categoryNames", source = "category.names")
     @Mapping(target = "names", source = "translations")
     @Mapping(target = "imageUrl", source = "media", qualifiedByName = "firstImageUrl")
     @Mapping(target = "templateCode", source = "template.code")

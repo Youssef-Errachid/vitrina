@@ -14,7 +14,7 @@ import { ProductCard, Stars, WhatsAppOrderLink } from '../shared'
 export default function MarketplaceTemplate({ product, text, preview, show, options }) {
   const { lang, t } = useLang()
   const { main, gallery } = splitMedia(product.media ?? [])
-  const categoryName = useCategoryName(product.categoryId, lang)
+  const categoryName = useCategoryName(product.categoryNames, lang)
   const reviews = show.reviews ? product.reviews ?? [] : []
   const related = show.related ? product.related ?? [] : []
   const features = show.features ? product.features ?? [] : []

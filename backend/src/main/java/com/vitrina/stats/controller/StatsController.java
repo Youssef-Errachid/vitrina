@@ -29,9 +29,14 @@ public class StatsController {
     @GetMapping("/api/admin/stats")
     public StatsResponse stats(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(defaultValue = "fr") String lang,
+            @RequestParam(defaultValue = "visits") String sort,
+            @RequestParam(defaultValue = "desc") String dir,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
         LocalDate end = to != null ? to : service.today();
         LocalDate start = from != null ? from : end.minusDays(29);
-        return service.stats(start, end);
+        return service.stats(start, end, lang, sort, dir, page, size);
     }
 }

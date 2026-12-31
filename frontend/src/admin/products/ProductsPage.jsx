@@ -1,30 +1,63 @@
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { api } from '../../lib/api'
 import { formatMAD } from '../../lib/format'
 import { displayName } from '../../lib/langs'
 import { useAdminLang } from '../adminLangContext'
+import { ListSearch, ListSelect, Pagination, SortControls } from '../listControls'
+import { useAdminListState, useClampPage } from '../listState'
 import { ErrorMessage, PageHeader } from '../ui'
+
+const PAGE_SIZE = 20
 
 const BADGE_CLASS =
   'inline-flex items-center rounded-login-full border px-login-gutter-sm py-0.5 font-login-mono text-login-mono-sm'
 
 export default function ProductsPage() {
   const { lang, t } = useAdminLang()
-  const products = useQuery({ queryKey: ['products'], queryFn: () => api('/admin/products') })
-  const categories = useQuery({ queryKey: ['categories'], queryFn: () => api('/public/categories') })
-  const templates = useQuery({ queryKey: ['templates'], queryFn: () => api('/admin/templates') })
-  const categoryName = (id) => displayName(categories.data?.find((c) => c.id === id)?.names, lang)
+  const list = useAdminListState({
+    defaultSort: 'id',
+    defaultDir: 'desc',
+    filters: { status: '', categoryId: '', templateId: '', showOnHome: '' },
+  })
+  const { q, search, setSearch, page, setPage, sort, dir, setSort, toggleDir, filters, setFilter } = list
+
+  const products = useQuery({
+    queryKey: ['products', { q, page, sort, dir, lang, filters }],
+    queryFn: () => {
+      const query = new URLSearchParams({ page: String(page), size: String(PAGE_SIZE), lang, sort, dir })
+      if (q) query.set('q', q)
+      for (const [key, value] of Object.entries(filters)) {
+        if (value) query.set(key, value)
+      }
+      return api(`/admin/products?${query.toString()}`)
+    },
+    placeholderData: keepPreviousData,
+    refetchOnWindowFocus: true,
+  })
+  const categories = useQuery({
+    queryKey: ['category-options'],
+    queryFn: () => api('/admin/categories/options'),
+    refetchOnWindowFocus: true,
+  })
+  const templates = useQuery({ queryKey: ['templates'], queryFn: () => api('/admin/templates'), refetchOnWindowFocus: true })
   const templateName = (code) => templates.data?.find((t) => t.code === code)?.name ?? code
 
-  const count = products.data?.length
+  useClampPage(products, page, setPage)
+
+  const items = products.data?.items ?? []
+  const count = products.data?.totalItems
+  const hasFilters = Boolean(q || Object.values(filters).some(Boolean))
+  const sortOptions = [
+    { value: 'id', label: t('sortId') },
+    { value: 'name', label: t('sortName') },
+    { value: 'price', label: t('sortPrice') },
+    { value: 'status', label: t('sortStatus') },
+  ]
 
   return (
     <div className="flex flex-col gap-login-gutter-lg">
-      <PageHeader
-        title={t('productsTitle')}
-        description={t('productsDescription')}
-      >
+      <PageHeader title={t('productsTitle')} description={t('productsDescription')}>
         {count !== undefined && (
           <span className="font-login-mono text-login-mono-sm text-login-warm-chestnut tabular-nums">
             {t('productCount', { count })}
@@ -33,14 +66,72 @@ export default function ProductsPage() {
         <NewProductButton />
       </PageHeader>
 
+      <div className="flex flex-wrap items-center gap-login-gutter-sm">
+        <ListSearch
+          value={search}
+          onChange={setSearch}
+          label={t('searchProducts')}
+          placeholder={t('searchProductsPlaceholder')}
+        />
+        <ListSelect
+          label={t('filterByStatus')}
+          value={filters.status}
+          onChange={(value) => setFilter('status', value)}
+        >
+          <option value="">{t('allStatuses')}</option>
+          <option value="PUBLISHED">{t('published')}</option>
+          <option value="DRAFT">{t('draft')}</option>
+        </ListSelect>
+        <ListSelect
+          label={t('filterByCategory')}
+          value={filters.categoryId}
+          onChange={(value) => setFilter('categoryId', value)}
+        >
+          <option value="">{t('allCategories')}</option>
+          {(categories.data ?? []).map((category) => (
+            <option key={category.id} value={category.id}>
+              {displayName(category.names, lang)}
+            </option>
+          ))}
+        </ListSelect>
+        <ListSelect
+          label={t('filterByTemplate')}
+          value={filters.templateId}
+          onChange={(value) => setFilter('templateId', value)}
+        >
+          <option value="">{t('allTemplates')}</option>
+          {(templates.data ?? []).map((template) => (
+            <option key={template.id} value={template.id}>
+              {template.name}
+            </option>
+          ))}
+        </ListSelect>
+        <ListSelect
+          label={t('filterByHome')}
+          value={filters.showOnHome}
+          onChange={(value) => setFilter('showOnHome', value)}
+        >
+          <option value="">{t('all')}</option>
+          <option value="true">{t('shownOnHome')}</option>
+          <option value="false">{t('notOnHome')}</option>
+        </ListSelect>
+        <SortControls
+          sort={sort}
+          dir={dir}
+          onSortChange={setSort}
+          onToggleDir={toggleDir}
+          options={sortOptions}
+        />
+      </div>
+
       <ErrorMessage
-        error={products.error}
+        error={products.error ?? categories.error ?? templates.error}
         className="rounded-login-md border border-login-error/30 bg-login-error/10 px-login-gutter-md py-login-gutter-sm font-login-body text-login-body-md text-login-error"
       />
 
       {products.isPending ? (
         <ProductsSkeleton label={t('loadingProducts')} />
-      ) : products.data?.length === 0 ? (
+      ) : items.length === 0 ? (
         <section className="flex flex-col items-center justify-center gap-login-gutter-sm rounded-login-lg border border-login-outline-variant bg-login-surface p-login-gutter-lg py-login-section text-center shadow-sm">
           <span
             className="material-symbols-outlined text-login-headline-md text-login-warm-chestnut"
@@ -49,20 +140,29 @@ export default function ProductsPage() {
             inventory_2
           </span>
           <p className="font-login-body text-login-body-md text-login-on-surface-variant">
-            {t('noProducts')}
+            {hasFilters ? t('noProductsMatch') : t('noProducts')}
           </p>
-          <div className="mt-login-gutter-sm">
-            <NewProductButton />
-          </div>
+          {!hasFilters && (
+            <div className="mt-login-gutter-sm">
+              <NewProductButton />
+            </div>
+          )}
         </section>
       ) : (
-        <ul className="grid grid-cols-1 gap-login-gutter-lg md:grid-cols-2">
-          {products.data?.map((p) => (
-            <li key={p.id} className="min-w-0">
-              <ProductCard product={p} categoryName={categoryName} templateName={templateName} />
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul className="grid grid-cols-1 gap-login-gutter-lg md:grid-cols-2">
+            {items.map((p) => (
+              <li key={p.id} className="min-w-0">
+                <ProductCard product={p} templateName={templateName} />
+              </li>
+            ))}
+          </ul>
+          <Pagination
+            page={page}
+            totalPages={products.data?.totalPages ?? 0}
+            onPageChange={setPage}
+          />
+        </>
       )}
     </div>
   )
@@ -83,11 +183,12 @@ function NewProductButton() {
   )
 }
 
-function ProductCard({ product, categoryName, templateName }) {
+function ProductCard({ product, templateName }) {
   const { lang, t } = useAdminLang()
   const name = displayName(product.names, lang)
   const initial = name.trim().charAt(0).toUpperCase() || '?'
-  const meta = `${categoryName(product.categoryId)} · /p/${product.slug}`
+  const categoryName = displayName(product.categoryNames, lang)
+  const meta = `${categoryName} · /p/${product.slug}`
   const published = product.status === 'PUBLISHED'
   const hasOldPrice =
     product.oldPrice !== null &&

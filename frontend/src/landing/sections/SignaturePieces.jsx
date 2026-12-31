@@ -13,27 +13,22 @@ export default function SignaturePieces({ onReady, onCollectionChange }) {
   const { content, t } = useLandingContent()
   const copy = content.signature
 
-  // Same query key as the store catalog so the data is shared.
   const products = useQuery({
     queryKey: ['store-products', null, ''],
     queryFn: () => api('/public/products'),
   })
-  const categories = useQuery({
-    queryKey: ['store-categories'],
-    queryFn: () => api('/public/categories'),
-  })
 
-  const categoryName = (id) => pick(categories.data?.find((c) => c.id === id)?.names, lang)
+  // Category names come from each product's categoryNames (no separate categories request).
+  const categoryName = (id) =>
+    pick(products.data?.find((product) => product.id === id)?.categoryNames, lang)
   const featured = useMemo(() => products.data ?? [], [products.data])
 
   const categoryNames = useMemo(() => {
-    const shownIds = new Set(featured.map((product) => product.categoryId))
-    const names = (categories.data ?? [])
-      .filter((category) => shownIds.has(category.id))
-      .map((category) => pick(category.names, lang))
+    const names = featured
+      .map((product) => pick(product.categoryNames, lang))
       .filter(Boolean)
     return [...new Set(names)]
-  }, [categories.data, featured, lang])
+  }, [featured, lang])
 
   useEffect(() => {
     if (!products.isPending) onReady()

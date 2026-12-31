@@ -15,6 +15,7 @@ public record ProductSummaryResponse(
         ProductStatus status,
         boolean showOnHome,
         Long categoryId,
+        Map<String, String> categoryNames,
         Map<String, String> names,
         String imageUrl,
         String templateCode) {

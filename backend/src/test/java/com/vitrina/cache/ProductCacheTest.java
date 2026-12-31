@@ -168,4 +168,34 @@ class ProductCacheTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].slug").value("runner"));
     }
+    @Test
+    void categoryRename_refreshesCachedProductCategoryNames() throws Exception {
+        String created = mockMvc.perform(post("/api/admin/products")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("SCOPE_ADMIN")))
+                        .contentType(MediaType.APPLICATION_JSON).content(body("Runner")))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        long id = ((Number) com.jayway.jsonpath.JsonPath.read(created, "$.id")).longValue();
+        mockMvc.perform(get("/api/public/products/runner"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.categoryNames.en").value("Shoes"));
+        mockMvc.perform(get("/api/public/products"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].categoryNames.en").value("Shoes"));
+        mockMvc.perform(put("/api/admin/categories/{id}", categoryId)
+                        .with(jwt().authorities(new SimpleGrantedAuthority("SCOPE_ADMIN")))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"slug\": \"shoes\", \"names\": {\"ar\": \"أحذية\", \"fr\": \"Baskets\", \"en\": \"Sneakers\"}}"))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/public/products/runner"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.categoryNames.en").value("Sneakers"));
+        mockMvc.perform(get("/api/public/products"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].categoryNames.en").value("Sneakers"));
+        mockMvc.perform(get("/api/admin/products").with(jwt().authorities(new SimpleGrantedAuthority("SCOPE_ADMIN"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].categoryNames.en").value("Sneakers"));
+    }
+
 }

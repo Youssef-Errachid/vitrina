@@ -34,7 +34,7 @@ export default function SpotlightTemplate({ product, text, preview, show, option
   const orderEarly = (options.orderPlacement ?? 'early') === 'early'
   const { main, gallery } = splitMedia(product.media ?? [])
   const hero = main ?? gallery[0] ?? null
-  const categoryName = useCategoryName(product.categoryId, lang)
+  const categoryName = useCategoryName(product.categoryNames, lang)
   const features = show.features ? product.features ?? [] : []
   const faqs = show.faq ? product.faqs ?? [] : []
   const reviews = show.reviews ? product.reviews ?? [] : []
