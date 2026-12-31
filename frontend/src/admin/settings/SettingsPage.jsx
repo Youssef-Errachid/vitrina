@@ -33,14 +33,14 @@ export default function SettingsPage() {
 
   const query = useQuery({
     queryKey: ['settings'],
-    queryFn: () => api('/api/admin/settings'),
+    queryFn: () => api('/admin/settings'),
     // Background refetches must not overwrite unsaved edits.
     refetchOnWindowFocus: false,
     staleTime: Infinity,
   })
 
   const save = useMutation({
-    mutationFn: (body) => api('/api/admin/settings', { method: 'PUT', body }),
+    mutationFn: (body) => api('/admin/settings', { method: 'PUT', body }),
     onSuccess: (data) => {
       const next = clean(data)
       setForm(next)

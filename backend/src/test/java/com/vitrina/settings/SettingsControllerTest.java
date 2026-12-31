@@ -108,15 +108,29 @@ class SettingsControllerTest {
                         .content("{\"whatsappNumber\":\"0612345678\",\"metaPixelId\":\"123456789\"," +
                                 "\"contactEmail\":\"owner@example.com\"}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.whatsappNumber").value("0612345678"))
+                .andExpect(jsonPath("$.whatsappNumber").value("+212612345678"))
                 .andExpect(jsonPath("$.metaPixelId").value("123456789"))
                 .andExpect(jsonPath("$.contactEmail").value("owner@example.com"));
 
         // After an update the cache is evicted, so a fresh read returns the new value.
         mockMvc.perform(get("/api/public/settings"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.whatsappNumber").value("0612345678"))
+                .andExpect(jsonPath("$.whatsappNumber").value("+212612345678"))
                 .andExpect(jsonPath("$.metaPixelId").value("123456789"));
+    }
+
+    @Test
+    void update_normalizesWhatsappNumberToInternationalFormat() throws Exception {
+        givenBlankSettings();
+        for (String input : new String[]{"0612345678", "00212612345678", "+212 612 34 56 78"}) {
+            mockMvc.perform(put("/api/admin/settings").with(admin())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"whatsappNumber\":\"" + input + "\"}"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.whatsappNumber").value("+212612345678"));
+            org.junit.jupiter.api.Assertions.assertEquals("+212612345678",
+                    settings.findById(1L).orElseThrow().getWhatsappNumber());
+        }
     }
 
     @Test
@@ -195,7 +209,7 @@ class SettingsControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"whatsappNumber\":\"0612345678\"}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.whatsappNumber").value("0612345678"));
+                .andExpect(jsonPath("$.whatsappNumber").value("+212612345678"));
         org.junit.jupiter.api.Assertions.assertEquals(1, settings.count());
         org.junit.jupiter.api.Assertions.assertTrue(settings.existsById(1L));
     }

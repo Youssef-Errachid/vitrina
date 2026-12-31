@@ -52,26 +52,34 @@ export function subscribeSettings(listener) {
 }
 
 // Resolves the current settings: script tag first (synchronous), then the cached
-// value, then a one-off fetch of GET /api/public/settings. Never rejects.
+// value, then a fetch of GET /api/public/settings. Never rejects. A failed fetch
+// keeps the page usable with defaults and does not cache the failure, so a later
+// call can retry.
 export async function loadSettings() {
   if (cached) return cached
   if (loading) return loading
-  loading = (async () => {
+  const request = Promise.resolve().then(async () => {
     const fromScript = readSettingsFromScript()
     if (fromScript) {
       publish(fromScript)
       return cached
     }
     try {
-      const fetched = await api('/api/public/settings')
-      publish(fetched && typeof fetched === 'object' ? fetched : {})
+      const fetched = await api('/public/settings')
+      if (fetched && typeof fetched === 'object') {
+        publish(fetched)
+      }
     } catch {
-      // Backend unavailable or dev server without backend: keep defaults.
-      publish({})
+      // Backend unavailable or dev server without backend: keep defaults; allow retry.
     }
     return cached
-  })()
-  return loading
+  })
+  loading = request
+  request.then(
+    () => { if (loading === request) loading = null },
+    () => { if (loading === request) loading = null },
+  )
+  return request
 }
 
 // WhatsApp number to show customers; empty hides the WhatsApp buttons.

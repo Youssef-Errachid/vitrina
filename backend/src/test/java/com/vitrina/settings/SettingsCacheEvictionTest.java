@@ -109,11 +109,11 @@ class SettingsCacheEvictionTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"whatsappNumber\":\"0633333333\"}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.whatsappNumber").value("0633333333"));
+                .andExpect(jsonPath("$.whatsappNumber").value("+212633333333"));
 
         assertEquals(1, cache.evictions.get());
         mockMvc.perform(get("/api/public/settings"))
-                .andExpect(jsonPath("$.whatsappNumber").value("0633333333"));
+                .andExpect(jsonPath("$.whatsappNumber").value("+212633333333"));
     }
 
     @Test
