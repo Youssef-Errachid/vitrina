@@ -1,14 +1,14 @@
+import { useRef } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { api } from '../../lib/api'
 import { displayName } from '../../lib/langs'
 import { useAdminLang } from '../adminLangContext'
-import { Pagination, SortControls } from '../listControls'
-import { useAdminListState, useClampPage } from '../listState'
+import { Pagination } from '../listControls'
+import { useAdminListState, useClampPage, useScrollToTopOnPageChange } from '../listState'
 import { Card, ErrorMessage, headerSelectClass, Loading, PageHeader } from '../ui'
 import { useTabVisible } from '../useTabVisible'
 
-const PAGE_SIZE = 20
 const PERIODS = [
   { days: 7, key: 'last7Days' },
   { days: 30, key: 'last30Days' },
@@ -32,7 +32,8 @@ export default function StatsPage() {
     defaultDir: 'desc',
     filters: { days: '30' },
   })
-  const { page, setPage, sort, dir, setSort, toggleDir, filters, setFilter } = list
+  const { page, setPage, size, setSize, sort, dir, setSort, toggleDir, filters, setFilter } = list
+  const listTopRef = useRef(null)
   const parsedDays = Number.parseInt(filters.days, 10)
   const days = PERIODS.some((p) => p.days === parsedDays) ? parsedDays : 30
   const to = new Date()
@@ -41,7 +42,7 @@ export default function StatsPage() {
   const range = { from: isoDay(from), to: isoDay(to) }
 
   const stats = useQuery({
-    queryKey: ['stats', { from: range.from, to: range.to, lang, sort, dir, page }],
+    queryKey: ['stats', { from: range.from, to: range.to, lang, sort, dir, page, size }],
     queryFn: () => {
       const query = new URLSearchParams({
         from: range.from,
@@ -50,7 +51,7 @@ export default function StatsPage() {
         sort,
         dir,
         page: String(page),
-        size: String(PAGE_SIZE),
+        size: String(size),
       })
       return api(`/admin/stats?${query.toString()}`)
     },
@@ -60,16 +61,15 @@ export default function StatsPage() {
   })
 
   useClampPage(stats, page, setPage)
+  useScrollToTopOnPageChange(page, listTopRef)
 
   const products = stats.data?.products
   const items = products?.items ?? []
-  const sortOptions = [
-    { value: 'visits', label: t('sortVisits') },
-    { value: 'orders', label: t('sortOrders') },
-    { value: 'units', label: t('sortUnits') },
-    { value: 'conversionRate', label: t('sortConversionRate') },
-    { value: 'name', label: t('sortName') },
-  ]
+
+  function handleSort(field) {
+    if (sort === field) toggleDir()
+    else setSort(field)
+  }
 
   return (
     <>
@@ -93,16 +93,6 @@ export default function StatsPage() {
         </select>
       </PageHeader>
 
-      <div className="mb-4 flex flex-wrap items-center gap-login-gutter-sm">
-        <SortControls
-          sort={sort}
-          dir={dir}
-          onSortChange={setSort}
-          onToggleDir={toggleDir}
-          options={sortOptions}
-        />
-      </div>
-
       <ErrorMessage error={stats.error} />
       {stats.isPending ? (
         <Loading />
@@ -114,52 +104,59 @@ export default function StatsPage() {
             <Total label={t('conversion')} value={percent(stats.data.conversionRate)} />
           </div>
 
-          <Card className="overflow-x-auto p-0">
-            <table className="w-full min-w-[32rem] text-start text-sm">
-              <thead className="border-b border-slate-200 text-xs uppercase text-slate-500">
-                <tr>
-                  <th className="px-4 py-3 text-start font-medium">{t('product')}</th>
-                  <th className="px-4 py-3 text-end font-medium">{t('visits')}</th>
-                  <th className="px-4 py-3 text-end font-medium">{t('orders')}</th>
-                  <th className="px-4 py-3 text-end font-medium">{t('units')}</th>
-                  <th className="px-4 py-3 text-end font-medium">{t('conversion')}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {items.length === 0 && (
+          <div ref={listTopRef} className="scroll-mt-28">
+            <Card className="overflow-x-auto p-0">
+              <table className="w-full min-w-[32rem] text-start text-sm">
+                <thead className="border-b border-slate-200 text-xs uppercase text-slate-500">
                   <tr>
-                    <td colSpan={5} className="px-4 py-6 text-center text-slate-500">
-                      {t('noPublishedProducts')}
-                    </td>
+                    <SortableHeader field="name" label={t('product')} align="start" sort={sort} dir={dir} onSort={handleSort} />
+                    <SortableHeader field="visits" label={t('visits')} sort={sort} dir={dir} onSort={handleSort} />
+                    <SortableHeader field="orders" label={t('orders')} sort={sort} dir={dir} onSort={handleSort} />
+                    <SortableHeader field="units" label={t('units')} sort={sort} dir={dir} onSort={handleSort} />
+                    <SortableHeader field="conversionRate" label={t('conversion')} sort={sort} dir={dir} onSort={handleSort} />
                   </tr>
-                )}
-                {items.map((p) => (
-                  <tr key={p.productId}>
-                    <td className="px-4 py-3">
-                      <Link
-                        to={`/admin/products/${p.productId}`}
-                        className="font-medium text-slate-900 hover:underline"
-                      >
-                        {displayName(p.names, lang)}
-                      </Link>
-                      {p.status !== 'PUBLISHED' && (
-                        <span className="ms-2 text-xs text-slate-500">({t('draftLower')})</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-end tabular-nums">{p.visits}</td>
-                    <td className="px-4 py-3 text-end tabular-nums">{p.orders}</td>
-                    <td className="px-4 py-3 text-end tabular-nums">{p.units}</td>
-                    <td className="px-4 py-3 text-end tabular-nums">{percent(p.conversionRate)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </Card>
-          <Pagination
-            page={page}
-            totalPages={products?.totalPages ?? 0}
-            onPageChange={setPage}
-          />
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {items.length === 0 && (
+                    <tr>
+                      <td colSpan={5} className="px-4 py-6 text-center text-slate-500">
+                        {t('noPublishedProducts')}
+                      </td>
+                    </tr>
+                  )}
+                  {items.map((p) => (
+                    <tr key={p.productId}>
+                      <td className="px-4 py-3">
+                        <Link
+                          to={`/admin/products/${p.productId}`}
+                          className="font-medium text-slate-900 hover:underline"
+                        >
+                          {displayName(p.names, lang)}
+                        </Link>
+                        {p.status !== 'PUBLISHED' && (
+                          <span className="ms-2 text-xs text-slate-500">({t('draftLower')})</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-end tabular-nums">{p.visits}</td>
+                      <td className="px-4 py-3 text-end tabular-nums">{p.orders}</td>
+                      <td className="px-4 py-3 text-end tabular-nums">{p.units}</td>
+                      <td className="px-4 py-3 text-end tabular-nums">{percent(p.conversionRate)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </Card>
+          </div>
+          {items.length > 0 && (
+            <Pagination
+              page={page}
+              totalPages={products?.totalPages ?? 0}
+              totalItems={products?.totalItems ?? 0}
+              size={size}
+              onPageChange={setPage}
+              onSizeChange={setSize}
+            />
+          )}
           <p className="text-xs text-slate-500">
             {t('statsFootnote', { from: stats.data.from, to: stats.data.to })}
           </p>
@@ -175,5 +172,29 @@ function Total({ label, value }) {
       <p className="text-xs font-medium uppercase text-slate-500">{label}</p>
       <p className="mt-1 text-2xl font-semibold tabular-nums text-slate-900">{value}</p>
     </Card>
+  )
+}
+
+function SortableHeader({ field, label, align = 'end', sort, dir, onSort }) {
+  const active = sort === field
+  return (
+    <th
+      scope="col"
+      aria-sort={active ? (dir === 'asc' ? 'ascending' : 'descending') : 'none'}
+      className={`px-4 py-3 font-medium ${align === 'start' ? 'text-start' : 'text-end'}`}
+    >
+      <button
+        type="button"
+        onClick={() => onSort(field)}
+        className="inline-flex cursor-pointer items-center gap-1 rounded-sm transition-colors hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-login-accent"
+      >
+        <span>{label}</span>
+        {active && (
+          <span className="material-symbols-outlined text-login-body-lg" aria-hidden="true">
+            {dir === 'asc' ? 'arrow_upward' : 'arrow_downward'}
+          </span>
+        )}
+      </button>
+    </th>
   )
 }
