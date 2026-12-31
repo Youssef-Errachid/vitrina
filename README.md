@@ -23,7 +23,8 @@ npm install
 npm run dev                                # http://localhost:5173 (store) and /admin
 \`\`\`
 
-`backend/.env` (never committed):
+`backend/.env` (never committed; loaded automatically from `backend/` or the repository root).
+Write values without quotes (for example `JWT_SECRET=...`, not `JWT_SECRET="..."`):
 
 \`\`\`
 JWT_SECRET=<openssl rand -hex 32>
@@ -36,6 +37,9 @@ META_PIXEL_ID=
 META_CAPI_ACCESS_TOKEN=
 META_GRAPH_API_VERSION=v23.0
 META_TEST_EVENT_CODE=
+TELEGRAM_BOT_TOKEN=
+TELEGRAM_CHAT_ID=
+APP_PUBLIC_URL=http://localhost:8080
 \`\`\`
 
 `frontend/.env`: `VITE_STORE_WHATSAPP=0612345678` (the store's WhatsApp number, shown to customers)

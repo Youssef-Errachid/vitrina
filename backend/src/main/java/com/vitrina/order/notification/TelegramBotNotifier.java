@@ -33,6 +33,7 @@ public class TelegramBotNotifier implements TelegramNotifier {
     TelegramBotNotifier(TelegramSettings settings, RestClient http) {
         this.settings = settings;
         this.http = http;
+        log.info("Telegram notifications {}", settings.enabled() ? "enabled" : "disabled");
     }
 
     private static RestClient buildClient() {
@@ -107,7 +108,7 @@ public class TelegramBotNotifier implements TelegramNotifier {
         }
         text.append("عرض الطلب: ")
                 .append(settings.publicUrl())
-                .append("/admin/orders?q=")
+                .append("/admin/orders?q=%23")
                 .append(event.orderId());
         return text.toString();
     }
