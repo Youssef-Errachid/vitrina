@@ -26,15 +26,17 @@ public class OrderService {
     private final OrderRepository orders;
     private final ProductRepository products;
     private final OrderRateLimiter rateLimiter;
+    private final PhoneOrderRateLimiter phoneRateLimiter;
     private final OrderMapper mapper;
     private final ApplicationEventPublisher publisher;
 
     public OrderService(OrderRepository orders, ProductRepository products,
-                        OrderRateLimiter rateLimiter, OrderMapper mapper,
-                        ApplicationEventPublisher publisher) {
+                        OrderRateLimiter rateLimiter, PhoneOrderRateLimiter phoneRateLimiter,
+                        OrderMapper mapper, ApplicationEventPublisher publisher) {
         this.orders = orders;
         this.products = products;
         this.rateLimiter = rateLimiter;
+        this.phoneRateLimiter = phoneRateLimiter;
         this.mapper = mapper;
         this.publisher = publisher;
     }
@@ -46,6 +48,10 @@ public class OrderService {
         if (!rateLimiter.tryAcquire(clientKey)) {
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Too many orders, please try again later");
         }
+        String phoneKey = normalizePhoneKey(request.phone());
+        if (!phoneRateLimiter.tryAcquire(phoneKey)) {
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Too many orders, please try again later");
+        }
         Product product = products.findById(request.productId())
                 .filter(p -> p.getStatus() == ProductStatus.PUBLISHED)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
@@ -55,7 +61,7 @@ public class OrderService {
                 request.city().trim(),
                 request.address().trim());
         AttributionRequest attribution = request.attribution();
-        String fbclid = clean(attribution == null ? null : attribution.fbclid(), 500);
+        String fbclid = cleanOrDrop(attribution == null ? null : attribution.fbclid(), 500);
         order.addAttribution(
                 clean(attribution == null ? null : attribution.utmSource(), 255),
                 clean(attribution == null ? null : attribution.utmMedium(), 255),
@@ -73,8 +79,8 @@ public class OrderService {
                 saved.getCity(),
                 clean(request.eventId(), 100),
                 Boolean.TRUE.equals(request.consent()),
-                clean(request.fbp(), 255),
-                clean(request.fbc(), 255),
+                cleanOrDrop(request.fbp(), 255),
+                cleanOrDrop(request.fbc(), 1000),
                 resolveEventSourceUrl(clean(request.pageUrl(), 2048), product.getSlug(), client),
                 fbclid,
                 clean(client.clientIp(), 64),
@@ -123,6 +129,18 @@ public class OrderService {
         return trimmed.length() > maxLength ? trimmed.substring(0, maxLength) : trimmed;
     }
 
+    // Click identifiers must never be truncated (a cut click ID is corrupted): drop oversized values.
+    private static String cleanOrDrop(String value, int maxLength) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        if (trimmed.isEmpty() || trimmed.length() > maxLength) {
+            return null;
+        }
+        return trimmed;
+    }
+
     // Accept the client page URL only when its host is this request's host;
     // otherwise build the canonical product URL from the slug.
     private static String resolveEventSourceUrl(String pageUrl, String slug, OrderClientInfo client) {
@@ -155,5 +173,17 @@ public class OrderService {
         String trimmed = phone.trim();
         String digits = trimmed.replaceAll("[^0-9]", "");
         return trimmed.startsWith("+") ? "+" + digits : digits;
+    }
+
+    // Rate-limit key: Moroccan local 05/06/07 numbers and +212/00212 forms map to the same value.
+    private static String normalizePhoneKey(String phone) {
+        String digits = phone == null ? "" : phone.replaceAll("[^0-9]", "");
+        if (digits.startsWith("00")) {
+            digits = digits.substring(2);
+        }
+        if (digits.length() == 10 && (digits.startsWith("05") || digits.startsWith("06") || digits.startsWith("07"))) {
+            digits = "212" + digits.substring(1);
+        }
+        return digits;
     }
 }

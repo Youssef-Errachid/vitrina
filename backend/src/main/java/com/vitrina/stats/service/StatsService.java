@@ -4,6 +4,7 @@ import com.vitrina.product.entity.Product;
 import com.vitrina.product.entity.ProductStatus;
 import com.vitrina.product.entity.ProductTranslation;
 import com.vitrina.product.repository.ProductRepository;
+import com.vitrina.ratelimit.FixedWindowRateLimiter;
 import com.vitrina.stats.dto.ProductStats;
 import com.vitrina.stats.dto.StatsResponse;
 import org.springframework.beans.factory.annotation.Value;
@@ -13,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
@@ -27,12 +29,21 @@ public class StatsService {
     private final JdbcTemplate jdbc;
     private final ProductRepository products;
     private final ZoneId zone;
+    private final FixedWindowRateLimiter rateLimiter;
+    private final int maxVisits;
+    private final Duration visitWindow;
 
     public StatsService(JdbcTemplate jdbc, ProductRepository products,
-                        @Value("${app.timezone:Africa/Casablanca}") String zone) {
+                        @Value("${app.timezone:Africa/Casablanca}") String zone,
+                        FixedWindowRateLimiter rateLimiter,
+                        @Value("${app.visits.rate-limit.max:60}") int maxVisits,
+                        @Value("${app.visits.rate-limit.window-minutes:10}") long visitWindowMinutes) {
         this.jdbc = jdbc;
         this.products = products;
         this.zone = ZoneId.of(zone);
+        this.rateLimiter = rateLimiter;
+        this.maxVisits = maxVisits;
+        this.visitWindow = Duration.ofMinutes(visitWindowMinutes);
     }
 
     public LocalDate today() {
@@ -41,12 +52,16 @@ public class StatsService {
 
     // One row per product and day in page_visit; only published products are counted.
     @Transactional
-    public void recordVisit(Long productId) {
+    public void recordVisit(Long productId, String clientIp) {
         Integer published = jdbc.queryForObject(
                 "SELECT COUNT(*) FROM product WHERE id = ? AND status = ?",
                 Integer.class, productId, ProductStatus.PUBLISHED.name());
         if (published == null || published == 0) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found");
+        }
+        String key = "rate:visits:" + (clientIp == null ? "" : clientIp);
+        if (!rateLimiter.tryAcquire(key, maxVisits, visitWindow).allowed()) {
+            return;
         }
         jdbc.update("""
                 INSERT INTO page_visit (product_id, visit_date, visit_count) VALUES (?, ?, 1)

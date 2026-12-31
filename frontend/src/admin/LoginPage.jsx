@@ -53,7 +53,11 @@ function LoginPageContent() {
   }
 
   const error =
-    login.error?.status === 401 ? new Error(t('wrongCredentials')) : login.error
+    login.error?.status === 401
+      ? new Error(t('wrongCredentials'))
+      : login.error?.status === 429
+        ? new Error(t('tooManyAttempts'))
+        : login.error
 
   function handleSubmit() {
     if (login.isPending || login.isSuccess || successAnimating) return

@@ -1,3 +1,4 @@
+import { cloudinaryImage } from '../../../lib/cloudinary'
 import { pick } from '../../i18n'
 import OrderForm from '../../OrderForm'
 import StoreHeader from '../../StoreHeader'
@@ -56,7 +57,18 @@ export default function EditorialTemplate({ product, text, preview, show, option
           {bands.map((band, i) => (
             <div key={band.image.id} className={`grid items-center ${band.feature ? 'md:grid-cols-2' : ''}`}>
               <div className={`${i % 2 === 1 ? 'md:order-2' : ''} ${band.feature ? 'aspect-[4/5] md:aspect-auto md:h-[80vh]' : 'aspect-[16/9] max-h-[85vh] w-full'} overflow-hidden`}>
-                <img src={band.image.url} alt="" loading="lazy" className="h-full w-full object-cover" />
+                <img
+                  {...cloudinaryImage(band.image.url, {
+                    width: 1200,
+                    sizes: '(min-width: 768px) 50vw, 100vw',
+                  })}
+                  alt=""
+                  width={1200}
+                  height={1200}
+                  loading="lazy"
+                  decoding="async"
+                  className="h-full w-full object-cover"
+                />
               </div>
               {band.feature && (
                 <div className="px-6 py-12 sm:px-12 lg:px-20">
@@ -133,7 +145,20 @@ export default function EditorialTemplate({ product, text, preview, show, option
             <Eyebrow light>{t('getYours')}</Eyebrow>
             <h2 className={`${serif} text-4xl leading-tight sm:text-5xl`}>{text.name}</h2>
             <EditorialPrice price={product.price} oldPrice={product.oldPrice} />
-            {main && <img src={main.url} alt="" loading="lazy" className="hidden aspect-[4/3] w-full object-cover md:block" />}
+            {main && (
+              <img
+                {...cloudinaryImage(main.url, {
+                  width: 800,
+                  sizes: '(min-width: 768px) 420px, 100vw',
+                })}
+                alt=""
+                width={800}
+                height={600}
+                loading="lazy"
+                decoding="async"
+                className="hidden aspect-[4/3] w-full object-cover md:block"
+              />
+            )}
             <WhatsAppOrderLink productName={text.name} price={product.price}
                                className="border-b border-current pb-1 text-sm font-medium opacity-80 hover:opacity-100" />
           </div>
@@ -228,7 +253,19 @@ function Hero({ layout, main, name, categoryName, summary, price, oldPrice }) {
           </div>
           {main && (
             <div className="aspect-[4/5] overflow-hidden md:aspect-auto">
-              <img src={main.url} alt={name} className="h-full w-full object-cover" />
+              <img
+                {...cloudinaryImage(main.url, {
+                  width: 1200,
+                  sizes: '(min-width: 768px) 50vw, 100vw',
+                })}
+                alt={name}
+                width={1200}
+                height={1500}
+                loading="eager"
+                fetchPriority="high"
+                decoding="async"
+                className="h-full w-full object-cover"
+              />
             </div>
           )}
         </div>
@@ -238,7 +275,16 @@ function Hero({ layout, main, name, categoryName, summary, price, oldPrice }) {
 
   return (
     <header className="relative isolate flex min-h-[88svh] flex-col overflow-hidden text-white">
-      <img src={main.url} alt={name} className="absolute inset-0 -z-10 h-full w-full object-cover" />
+      <img
+        {...cloudinaryImage(main.url, { width: 1600, sizes: '100vw' })}
+        alt={name}
+        width={1600}
+        height={1200}
+        loading="eager"
+        fetchPriority="high"
+        decoding="async"
+        className="absolute inset-0 -z-10 h-full w-full object-cover"
+      />
       <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#341C0C]/85 via-[#341C0C]/30 to-[#FAF3EC]/45" aria-hidden="true" />
       <StoreHeader />
       <div className="mx-auto mt-auto w-full max-w-6xl space-y-6 px-6 pb-14 pt-24 sm:pb-20">

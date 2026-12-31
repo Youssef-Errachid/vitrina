@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { cloudinaryImage } from '../../../lib/cloudinary'
 import OrderForm from '../../OrderForm'
 import { Description, Faq, Features } from '../../sections'
 import StoreHeader from '../../StoreHeader'
@@ -283,11 +284,19 @@ function MediaTile({ item, name, eager = false, className = '' }) {
       />
     )
   }
+  const image = cloudinaryImage(item.url, {
+    width: eager ? 1200 : 800,
+    sizes: eager ? '(min-width: 1024px) 55vw, 100vw' : '50vw',
+  })
   return (
     <img
-      src={item.url}
+      {...image}
       alt={name}
+      width={1200}
+      height={1200}
       loading={eager ? 'eager' : 'lazy'}
+      fetchPriority={eager ? 'high' : undefined}
+      decoding="async"
       className={`object-cover ${className}`}
     />
   )

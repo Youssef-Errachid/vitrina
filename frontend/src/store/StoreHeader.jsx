@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
-import vitrenaLogo from '../assets/vitrenaLogo.png'
+import { Languages } from 'lucide-react'
+import vitrenaLogo from '../assets/landing/vitrenaLogo.webp'
 import { STORE_LANGS } from './i18n'
 import { useLang } from './useLang'
 
@@ -13,7 +14,15 @@ function langButtonClass(active) {
 
 export default function StoreHeader({ linkHome = false }) {
   const { lang, setLang } = useLang()
-  const logo = <img src={vitrenaLogo} alt="Vitrina" className="h-8 w-auto mix-blend-screen" />
+  const logo = (
+    <img
+      src={vitrenaLogo}
+      alt="Vitrina"
+      width={480}
+      height={160}
+      className="h-8 w-auto mix-blend-screen"
+    />
+  )
   return (
     <header className="sticky top-0 z-30 border-b border-login-warm-chestnut bg-login-espresso text-login-ivory-cream">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-login-gutter-md px-login-gutter-lg md:px-login-page-margin">
@@ -37,7 +46,7 @@ export default function StoreHeader({ linkHome = false }) {
             className="hidden h-7 w-7 place-items-center rounded-login-full bg-login-roasted-umber text-login-warm-sand sm:grid"
             aria-hidden="true"
           >
-            <span className="material-symbols-outlined text-login-body-lg">language</span>
+            <Languages size={16} aria-hidden="true" />
           </span>
           {STORE_LANGS.map((l) => {
             const active = lang === l.code
