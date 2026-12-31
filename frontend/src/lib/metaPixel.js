@@ -1,8 +1,14 @@
 // Meta Pixel integration. Components never call fbq directly.
-// Nothing is loaded or sent without explicit consent; an empty VITE_META_PIXEL_ID
-// disables tracking silently. PageView is sent manually (no automatic history
-// tracking), once per product view, as are ViewContent and InitiateCheckout.
+// Nothing is loaded or sent without explicit consent; an empty Pixel ID
+// disables tracking silently. The Pixel ID comes from the store settings
+// (editable in /admin/settings).
 
+import {
+  getSettingsSnapshot,
+  loadSettings,
+  metaPixelId,
+  subscribeSettings,
+} from './settings'
 import {
   CONSENT_GRANTED,
   clearMetaCookies,
@@ -10,14 +16,37 @@ import {
   subscribeConsent,
 } from './consent'
 
-const PIXEL_ID = String(import.meta.env.VITE_META_PIXEL_ID ?? '').trim()
+// The store setting is the only source. It is read synchronously from the
+// server-injected script when present, or arrives later from
+// GET /api/public/settings; events raised before it arrives are queued and
+// flushed once, in order, when it becomes available.
+let PIXEL_ID = metaPixelId(getSettingsSnapshot()).trim()
+loadSettings()
+subscribeSettings(() => {
+  const next = metaPixelId(getSettingsSnapshot()).trim()
+  if (next === PIXEL_ID) return
+  PIXEL_ID = next
+  onPixelIdChange()
+})
+
 const CURRENCY = 'MAD'
 
 let pixelInitialized = false
+let initializedPixelId = ''
 // One entry per mounted product page instance; switching products starts a new view.
 const viewInstances = new Map()
 let activeView = null
+let viewSequence = 0
 const sentPurchases = new Set()
+
+// Events accepted before the Pixel ID was available wait here and are sent
+// exactly once when the setting arrives. Each key appears at most once.
+const pendingEvents = []
+const pendingKeys = new Set()
+
+function isProductPage() {
+  return typeof window !== 'undefined' && /^\/p\/[^/]+/.test(window.location.pathname)
+}
 
 function readCookie(name) {
   if (typeof document === 'undefined') return null
@@ -53,8 +82,13 @@ function installFbqStub() {
 }
 
 function loadPixel() {
-  if (!PIXEL_ID || !hasTrackingConsent() || typeof document === 'undefined') return false
-  if (pixelInitialized) return true
+  if (!PIXEL_ID || !hasTrackingConsent() || typeof document === 'undefined' || !isProductPage()) {
+    return false
+  }
+  if (pixelInitialized) {
+    if (initializedPixelId === PIXEL_ID) return true
+    disablePixel()
+  }
   installFbqStub()
   if (!window.fbq) return false
   try {
@@ -68,6 +102,7 @@ function loadPixel() {
       script.dataset.vitrinaMetaPixel = 'true'
       document.head.appendChild(script)
     }
+    initializedPixelId = PIXEL_ID
     pixelInitialized = true
     return true
   } catch {
@@ -77,6 +112,7 @@ function loadPixel() {
 
 function disablePixel() {
   pixelInitialized = false
+  initializedPixelId = ''
   if (typeof window !== 'undefined' && window.fbq) {
     const noop = function () {}
     noop.push = noop
@@ -100,7 +136,19 @@ function disablePixel() {
   clearMetaCookies()
 }
 
-function send(eventName, params, options) {
+function clearPending() {
+  pendingEvents.length = 0
+  pendingKeys.clear()
+}
+
+function enqueue(key, eventName, params, options) {
+  if (pendingKeys.has(key)) return true
+  pendingKeys.add(key)
+  pendingEvents.push({ key, eventName, params, options })
+  return true
+}
+
+function trackNow(eventName, params, options) {
   if (!hasTrackingConsent() || !loadPixel()) return false
   try {
     if (options) window.fbq('track', eventName, params, options)
@@ -108,6 +156,38 @@ function send(eventName, params, options) {
     return true
   } catch {
     return false
+  }
+}
+
+// Returns true when the event was sent or queued (waiting for the Pixel ID).
+// Callers only mark an event as done on true, so it is never sent twice.
+function send(eventName, params, options, key) {
+  if (!hasTrackingConsent()) return false
+  if (!PIXEL_ID) {
+    return key ? enqueue(key, eventName, params, options) : false
+  }
+  return trackNow(eventName, params, options)
+}
+
+function flushPending() {
+  if (!PIXEL_ID || !hasTrackingConsent() || !loadPixel()) return
+  while (pendingEvents.length > 0) {
+    const item = pendingEvents.shift()
+    pendingKeys.delete(item.key)
+    trackNow(item.eventName, item.params, item.options)
+  }
+}
+
+function onPixelIdChange() {
+  if (!PIXEL_ID) {
+    clearPending()
+    if (pixelInitialized) disablePixel()
+    return
+  }
+  if (pixelInitialized && initializedPixelId !== PIXEL_ID) disablePixel()
+  if (hasTrackingConsent()) {
+    flushPending()
+    if (activeView) sendView(activeView)
   }
 }
 
@@ -124,13 +204,13 @@ function contentParams({ productId, contentName, value, quantity }) {
 }
 
 function sendView(view) {
-  if (!view || !hasTrackingConsent() || !loadPixel()) return
+  if (!view || !hasTrackingConsent()) return
   if (!view.record.pageView) {
-    if (send('PageView')) view.record.pageView = true
+    if (send('PageView', null, null, `pageView:${view.uid}`)) view.record.pageView = true
   }
   if (!view.record.viewContent) {
     const params = contentParams(view)
-    if (send('ViewContent', params)) view.record.viewContent = true
+    if (send('ViewContent', params, null, `viewContent:${view.uid}`)) view.record.viewContent = true
   }
 }
 
@@ -140,6 +220,7 @@ function startConsentWatcher() {
     if (hasTrackingConsent()) {
       if (activeView) sendView(activeView)
     } else {
+      clearPending()
       disablePixel()
     }
   }
@@ -148,6 +229,7 @@ function startConsentWatcher() {
       // Consent given while a product page is open: send its view events now.
       if (activeView) sendView(activeView)
     } else {
+      clearPending()
       disablePixel()
     }
   })
@@ -164,11 +246,12 @@ export function trackProductView(instanceId, { productId, contentName, value }) 
   if (!instance || instance.productId !== id) {
     instance = {
       productId: id,
+      uid: ++viewSequence,
       record: { pageView: false, viewContent: false, initiateCheckout: false },
     }
     viewInstances.set(instanceId, instance)
   }
-  const view = { productId: id, contentName, value, record: instance.record }
+  const view = { uid: instance.uid, productId: id, contentName, value, record: instance.record }
   activeView = view
   sendView(view)
   return () => {
@@ -181,7 +264,9 @@ export function trackInitiateCheckout({ productId, contentName, value }) {
   if (activeView.record.initiateCheckout) return
   if (!hasTrackingConsent()) return
   const params = contentParams({ productId, contentName, value })
-  if (send('InitiateCheckout', params)) activeView.record.initiateCheckout = true
+  if (send('InitiateCheckout', params, null, `checkout:${activeView.uid}`)) {
+    activeView.record.initiateCheckout = true
+  }
 }
 
 export function trackPurchase({ order, product, contentName, eventId }) {
@@ -197,7 +282,7 @@ export function trackPurchase({ order, product, contentName, eventId }) {
     value: Number(order.total),
     quantity,
   })
-  if (send('Purchase', params, { eventID: id })) sentPurchases.add(id)
+  if (send('Purchase', params, { eventID: id }, `purchase:${id}`)) sentPurchases.add(id)
 }
 
 export function createMetaEventId() {

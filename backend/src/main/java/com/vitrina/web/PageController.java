@@ -1,5 +1,7 @@
 package com.vitrina.web;
 
+import com.vitrina.settings.SettingsResponse;
+import com.vitrina.settings.SettingsService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
@@ -15,15 +17,18 @@ import java.nio.charset.StandardCharsets;
 
 // Serves the React app. /p/{slug} also gets Open Graph tags, because link
 // previews (WhatsApp, Facebook) read the HTML and do not run JavaScript.
+// Public store settings are injected into every page as a JSON script tag.
 @Controller
 public class PageController {
 
     private final IndexHtml index;
     private final ShareTagsService shareTags;
+    private final SettingsService settings;
 
-    public PageController(IndexHtml index, ShareTagsService shareTags) {
+    public PageController(IndexHtml index, ShareTagsService shareTags, SettingsService settings) {
         this.index = index;
         this.shareTags = shareTags;
+        this.settings = settings;
     }
 
     @GetMapping("/p/{slug}")
@@ -31,15 +36,16 @@ public class PageController {
                                           @RequestParam(required = false) String lang,
                                           HttpServletRequest request) {
         String pageUrl = request.getRequestURL().toString() + (lang == null ? "" : "?lang=" + lang);
+        SettingsResponse settings = this.settings.publicSettings();
         return shareTags.forProduct(slug, lang, pageUrl)
-                .map(tags -> page(HttpStatus.OK, index.withHead(tags.title(), tags.headTags())))
-                .orElseGet(() -> page(HttpStatus.NOT_FOUND, index.html())); // React shows "not available"
+                .map(tags -> page(HttpStatus.OK, index.withHead(tags.title(), tags.headTags()), settings))
+                .orElseGet(() -> page(HttpStatus.NOT_FOUND, index.html(), settings));
     }
 
     // Client-side routes: reloading or opening a link must return the React app.
     @GetMapping({"/", "/privacy", "/admin", "/admin/**"})
     public ResponseEntity<String> app() {
-        return page(HttpStatus.OK, index.html());
+        return page(HttpStatus.OK, index.html(), settings.publicSettings());
     }
 
     // Unknown browser pages show the React 404 page. Paths starting with api/,
@@ -53,13 +59,14 @@ public class PageController {
         if (lastSegment.contains(".")) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
-        return page(HttpStatus.NOT_FOUND, index.html());
+        return page(HttpStatus.NOT_FOUND, index.html(), settings.publicSettings());
     }
 
-    private static ResponseEntity<String> page(HttpStatus status, String html) {
+    private ResponseEntity<String> page(HttpStatus status, String html, SettingsResponse settings) {
+        String body = settings == null ? html : index.withSettings(html, settings);
         return ResponseEntity.status(status)
                 .contentType(new MediaType(MediaType.TEXT_HTML, StandardCharsets.UTF_8))
                 .cacheControl(CacheControl.noCache()) // always pick up a new build
-                .body(html);
+                .body(body);
     }
 }

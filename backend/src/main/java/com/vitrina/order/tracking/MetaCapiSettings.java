@@ -1,23 +1,28 @@
 package com.vitrina.order.tracking;
 
+import com.vitrina.settings.SettingsService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-// Meta Conversions API configuration. Empty pixel id or token silently disables sending.
+// Meta Conversions API configuration. The pixel id comes from the store settings
+// (editable in /admin/settings), falling back to the META_PIXEL_ID environment
+// variable when the setting is empty. Empty pixel id or token silently disables sending.
 @Component
 public class MetaCapiSettings {
 
-    private final String pixelId;
+    private final SettingsService settings;
+    private final String fallbackPixelId;
     private final String accessToken;
     private final String graphApiVersion;
     private final String testEventCode;
 
-    public MetaCapiSettings(
-            @Value("${app.meta.pixel-id:}") String pixelId,
-            @Value("${app.meta.capi-access-token:}") String accessToken,
-            @Value("${app.meta.graph-api-version:v23.0}") String graphApiVersion,
-            @Value("${app.meta.test-event-code:}") String testEventCode) {
-        this.pixelId = pixelId == null ? "" : pixelId.trim();
+    public MetaCapiSettings(SettingsService settings,
+                            @Value("${app.meta.pixel-id:}") String fallbackPixelId,
+                            @Value("${app.meta.capi-access-token:}") String accessToken,
+                            @Value("${app.meta.graph-api-version:v23.0}") String graphApiVersion,
+                            @Value("${app.meta.test-event-code:}") String testEventCode) {
+        this.settings = settings;
+        this.fallbackPixelId = fallbackPixelId == null ? "" : fallbackPixelId.trim();
         this.accessToken = accessToken == null ? "" : accessToken.trim();
         this.graphApiVersion = graphApiVersion == null || graphApiVersion.isBlank()
                 ? "v23.0" : graphApiVersion.trim();
@@ -25,22 +30,15 @@ public class MetaCapiSettings {
     }
 
     public String pixelId() {
-        return pixelId;
+        String fromSettings = settings.getSettings().getMetaPixelId();
+        return fromSettings != null && !fromSettings.isBlank() ? fromSettings.trim() : fallbackPixelId;
     }
 
-    public String accessToken() {
-        return accessToken;
-    }
-
-    public String graphApiVersion() {
-        return graphApiVersion;
-    }
-
-    public String testEventCode() {
-        return testEventCode;
-    }
+    public String accessToken() { return accessToken; }
+    public String graphApiVersion() { return graphApiVersion; }
+    public String testEventCode() { return testEventCode; }
 
     public boolean enabled() {
-        return !pixelId.isEmpty() && !accessToken.isEmpty();
+        return !pixelId().isEmpty() && !accessToken.isEmpty();
     }
 }

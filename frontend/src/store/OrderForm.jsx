@@ -5,7 +5,7 @@ import { getAttributionForOrder } from '../lib/attribution'
 import { normalizeMoroccanPhone } from '../lib/phone'
 import { getMetaTrackingPayload, trackInitiateCheckout, trackPurchase } from '../lib/metaPixel'
 import { pick } from './i18n'
-import { STORE_WHATSAPP } from './storeConfig'
+import { useStoreWhatsapp } from './storeConfig'
 import { useLang } from './useLang'
 
 const ERROR_KEYS = { 400: 'errorForm', 404: 'errorUnavailable', 429: 'errorTooMany' }
@@ -51,6 +51,7 @@ function readDraft(productId) {
 
 export default function OrderForm({ product, preview = false, styles }) {
   const { lang, t, money } = useLang()
+  const storeWhatsapp = useStoreWhatsapp()
   const [form, setForm] = useState(() => (preview ? EMPTY_FORM : readDraft(product.id)))
   const [phoneError, setPhoneError] = useState(null)
   const phoneRef = useRef(null)
@@ -122,9 +123,9 @@ export default function OrderForm({ product, preview = false, styles }) {
         <p>{name} × {placed.items[0].quantity}</p>
         <p className="text-lg font-bold">{t('total')}: {money(placed.total)} · {t('cod')}</p>
         <p className="text-sm opacity-70">{t('orderNext')}</p>
-        {STORE_WHATSAPP && (
+        {storeWhatsapp && (
           <a
-            href={`https://wa.me/${STORE_WHATSAPP}?text=${encodeURIComponent(text)}`}
+            href={`https://wa.me/${storeWhatsapp}?text=${encodeURIComponent(text)}`}
             target="_blank"
             rel="noreferrer"
             className="block rounded-xl border border-current px-6 py-3.5 font-bold transition-opacity hover:opacity-80"

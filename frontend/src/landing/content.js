@@ -1,8 +1,9 @@
 // Business claims (dispatch time, workshops, cities, cash-on-delivery inspection, seasonal edit)
 // must be confirmed by the store owner before publishing.
 
-import { useCallback } from 'react'
+import { useCallback, useMemo } from 'react'
 import { useLang } from '../store/useLang'
+import { useStoreSettings } from '../store/useStoreSettings'
 
 const entry = (en, fr, ar) => ({ en, fr, ar })
 
@@ -130,6 +131,11 @@ export const landingContent = {
       'Des objets faits pour vieillir avec élégance, livrés directement chez vous.',
       'قطع صُممت لتكبر بجمال، تصلك مباشرة إلى باب منزلك.',
     ),
+    body: entry(
+      'Cash on delivery across Morocco, with direct WhatsApp confirmation.',
+      'Paiement à la livraison partout au Maroc, avec confirmation directe sur WhatsApp.',
+      'الدفع عند الاستلام في كل المغرب، مع تأكيد مباشر عبر الواتساب.',
+    ),
     cta: entry('Browse the storefront', 'Voir la boutique', 'تصفح المتجر'),
   },
 
@@ -142,6 +148,24 @@ export const landingContent = {
   },
 }
 
+// Landing page texts that the store owner can edit in /admin/settings.
+// Each maps to a settings field; empty settings fall back to the defaults below.
+const SETTING_FIELDS = {
+  'hero.eyebrow': 'heroEyebrow',
+  'hero.title': 'heroTitle',
+  'hero.description': 'heroDescription',
+  'hero.stats[0].value': 'heroStat1Value',
+  'hero.stats[0].label': 'heroStat1Label',
+  'hero.stats[1].value': 'heroStat2Value',
+  'hero.stats[1].label': 'heroStat2Label',
+  'hero.stats[2].value': 'heroStat3Value',
+  'hero.stats[2].label': 'heroStat3Label',
+  'craft.title': 'craftTitle',
+  'craft.body': 'craftBody',
+  'banner.title': 'closingTitle',
+  'banner.body': 'closingBody',
+}
+
 // Reads a { ar, fr, en } entry with the current language.
 export function readLandingText(lang, value, vars = {}) {
   if (!value) return ''
@@ -149,8 +173,57 @@ export function readLandingText(lang, value, vars = {}) {
   return text.replace(/\{(\w+)\}/g, (_, key) => vars[key] ?? '')
 }
 
+function getDefaultEntry(content, path) {
+  let target = content
+  for (const part of path.split('.')) {
+    const m = part.match(/^(\w+)\[(\d+)\]$/)
+    target = m ? target[m[1]][Number(m[2])] : target[part]
+  }
+  return target
+}
+
+// Merges one admin-editable text over its default. Empty translations fall
+// back to the current default in landing/content.js, per language.
+function mergeSetting(defaultEntry, settings, field) {
+  const map = settings && settings[field]
+  if (!map || typeof map !== 'object') return defaultEntry
+  const merged = { ...defaultEntry }
+  let changed = false
+  for (const lang of ['ar', 'fr', 'en']) {
+    const value = map[lang]
+    if (typeof value === 'string' && value.trim() !== '') {
+      merged[lang] = value
+      changed = true
+    }
+  }
+  return changed ? merged : defaultEntry
+}
+
 export function useLandingContent() {
   const { lang } = useLang()
+  const settings = useStoreSettings()
+
+  const content = useMemo(() => {
+    if (!settings) return landingContent
+    const merged = JSON.parse(JSON.stringify(landingContent))
+    for (const [path, field] of Object.entries(SETTING_FIELDS)) {
+      const fallback = getDefaultEntry(landingContent, path)
+      const entry = mergeSetting(fallback, settings, field)
+      if (entry === fallback) continue
+      let target = merged
+      const parts = path.split('.')
+      for (const part of parts.slice(0, -1)) {
+        const m = part.match(/^(\w+)\[(\d+)\]$/)
+        target = m ? target[m[1]][Number(m[2])] : target[part]
+      }
+      const last = parts[parts.length - 1]
+      const m = last.match(/^(\w+)\[(\d+)\]$/)
+      if (m) target[m[1]][Number(m[2])] = entry
+      else target[last] = entry
+    }
+    return merged
+  }, [settings])
+
   const t = useCallback((value, vars) => readLandingText(lang, value, vars), [lang])
-  return { lang, t, content: landingContent }
+  return { lang, t, content }
 }

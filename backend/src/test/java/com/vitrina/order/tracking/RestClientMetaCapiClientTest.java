@@ -1,5 +1,7 @@
 package com.vitrina.order.tracking;
 
+import com.vitrina.settings.Settings;
+import com.vitrina.settings.SettingsService;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
@@ -19,6 +21,32 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 class RestClientMetaCapiClientTest {
+
+    // Stub settings service: the stored pixel id is empty, so the fallback
+    // pixel id passed to MetaCapiSettings is what gets used.
+    private static final SettingsService STUB_SETTINGS = new SettingsService(null, null) {
+        @Override
+        public Settings getSettings() {
+            Settings s = new Settings();
+            s.setMetaPixelId("");
+            return s;
+        }
+    };
+
+    private static SettingsService settingsReturning(String storedPixelId) {
+        return new SettingsService(null, null) {
+            @Override
+            public Settings getSettings() {
+                Settings s = new Settings();
+                s.setMetaPixelId(storedPixelId);
+                return s;
+            }
+        };
+    }
+
+    private MetaCapiSettings settings(String pixel, String token, String version, String testCode) {
+        return new MetaCapiSettings(STUB_SETTINGS, pixel, token, version, testCode);
+    }
 
     private MetaPurchaseEvent event() {
         return new MetaPurchaseEvent(
@@ -41,7 +69,7 @@ class RestClientMetaCapiClientTest {
 
     @Test
     void buildBody_usesOfficialCapiParameterNames() {
-        MetaCapiSettings settings = new MetaCapiSettings("pixel-1", "token-1", "v23.0", "TEST123");
+        MetaCapiSettings settings = settings("pixel-1", "token-1", "v23.0", "TEST123");
         RestClientMetaCapiClient client = new RestClientMetaCapiClient(settings, RestClient.create());
 
         Map<String, Object> body = client.buildBody(event());
@@ -75,7 +103,7 @@ class RestClientMetaCapiClientTest {
 
     @Test
     void sendPurchase_postsToGraphApiWithoutCallingMeta() {
-        MetaCapiSettings settings = new MetaCapiSettings("pixel-1", "token-1", "v23.0", "");
+        MetaCapiSettings settings = settings("pixel-1", "token-1", "v23.0", "");
         RestClient.Builder builder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
         server.expect(requestTo("https://graph.facebook.com/v23.0/pixel-1/events?access_token=token-1"))
@@ -91,10 +119,22 @@ class RestClientMetaCapiClientTest {
     }
 
     @Test
+    void storedPixelId_takesPrecedence_overEnvironmentFallback() {
+        MetaCapiSettings settings = new MetaCapiSettings(
+                settingsReturning("987654321"), "pixel-env", "token-1", "v23.0", "");
+        assertEquals("987654321", settings.pixelId());
+        assertTrue(settings.enabled());
+
+        MetaCapiSettings emptySetting = new MetaCapiSettings(
+                settingsReturning(""), "pixel-env", "token-1", "v23.0", "");
+        assertEquals("pixel-env", emptySetting.pixelId());
+    }
+
+    @Test
     void emptyPixelOrToken_disablesClient() {
-        assertFalse(new MetaCapiSettings("", "token", "v23.0", "").enabled());
-        assertFalse(new MetaCapiSettings("pixel", "", "v23.0", "").enabled());
-        assertTrue(new MetaCapiSettings("pixel", "token", "", "").enabled());
-        assertEquals("v23.0", new MetaCapiSettings("pixel", "token", "", "").graphApiVersion());
+        assertFalse(settings("", "token", "v23.0", "").enabled());
+        assertFalse(settings("pixel", "", "v23.0", "").enabled());
+        assertTrue(settings("pixel", "token", "", "").enabled());
+        assertEquals("v23.0", settings("pixel", "token", "", "").graphApiVersion());
     }
 }

@@ -9,6 +9,7 @@ const LINKS = [
   { to: '/admin/products', key: 'navProducts' },
   { to: '/admin/categories', key: 'navCategories' },
   { to: '/admin/stats', key: 'navStats' },
+  { to: '/admin/settings', key: 'navSettings' },
 ]
 
 function navLinkClass({ isActive }) {
