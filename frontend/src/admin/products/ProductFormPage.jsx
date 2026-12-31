@@ -38,7 +38,10 @@ export default function ProductFormPage() {
   const [dirty, setDirty] = useState(false)
   const [switched, setSwitched] = useState(null)
 
-  const categories = useQuery({ queryKey: ['categories'], queryFn: () => api('/public/categories') })
+  const categories = useQuery({
+    queryKey: ['category-options'],
+    queryFn: () => api('/admin/categories/options'),
+  })
   const templates = useQuery({ queryKey: ['templates'], queryFn: () => api('/admin/templates') })
   const product = useQuery({
     queryKey: ['product', id],

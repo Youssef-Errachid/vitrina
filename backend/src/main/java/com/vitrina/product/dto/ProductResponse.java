@@ -18,6 +18,7 @@ public record ProductResponse(
         ProductStatus status,
         boolean showOnHome,
         Long categoryId,
+        Map<String, String> categoryNames,
         Long templateId,
         String templateCode,
         Map<String, ProductText> translations,
@@ -30,7 +31,7 @@ public record ProductResponse(
         List<ProductSummaryResponse> related) {
 
     public ProductResponse withRelated(List<ProductSummaryResponse> related) {
-        return new ProductResponse(id, slug, price, oldPrice, status, showOnHome, categoryId, templateId, templateCode,
-                translations, features, faqs, media, theme, reviews, relatedIds, related);
+        return new ProductResponse(id, slug, price, oldPrice, status, showOnHome, categoryId, categoryNames,
+                templateId, templateCode, translations, features, faqs, media, theme, reviews, relatedIds, related);
     }
 }

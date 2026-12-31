@@ -1,8 +1,5 @@
-import { useQuery } from '@tanstack/react-query'
-import { api } from '../../lib/api'
-import { pick } from '../i18n'
-
 // Read-only helpers shared by all templates. They only derive values from product data.
+import { pick } from '../i18n'
 
 // Image 1 is the main image; the other images form the gallery. Videos come after the images.
 export function splitMedia(media = []) {
@@ -34,8 +31,8 @@ export function excerpt(text, max = 220) {
   return `${first.slice(0, first.lastIndexOf(' ', max)).trim()}…`
 }
 
-// Category name in the visitor's language (same cached list as the store page).
-export function useCategoryName(categoryId, lang) {
-  const categories = useQuery({ queryKey: ['store-categories'], queryFn: () => api('/public/categories') })
-  return pick(categories.data?.find((c) => c.id === categoryId)?.names, lang)
+// Category name in the visitor's language, taken from the product's own
+// categoryNames map (no separate categories request needed).
+export function useCategoryName(categoryNames, lang) {
+  return pick(categoryNames, lang)
 }

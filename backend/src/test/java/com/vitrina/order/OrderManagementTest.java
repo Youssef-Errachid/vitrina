@@ -557,4 +557,51 @@ class OrderManagementTest {
         assertEquals(1, orders.count());
         verify(telegramNotifier, timeout(3000)).notifyOrder(any());
     }
+    @Test
+    void sortsEveryOrderColumnBothDirections_andRejectsUnknownSortOrDir() throws Exception {
+        Long zara = createOrder(productOneId, "Zara", "0610000001", null);
+        Long alice = createOrder(productOneId, "Alice", "0610000002", null);
+        Long mike = createOrder(productOneId, "Mike", "0610000003", null);
+        jdbc.update("update customer_order set city = 'Rabat', created_at = ? where id = ?",
+                LocalDateTime.of(2026, 12, 1, 10, 0), zara);
+        jdbc.update("update customer_order set city = 'Casablanca', created_at = ? where id = ?",
+                LocalDateTime.of(2026, 12, 2, 10, 0), alice);
+        jdbc.update("update customer_order set city = 'Agadir', created_at = ? where id = ?",
+                LocalDateTime.of(2026, 12, 3, 10, 0), mike);
+        changeStatus(alice, "CONFIRMED");
+
+        mockMvc.perform(get("/api/admin/orders").with(admin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].id").value(mike));
+        mockMvc.perform(get("/api/admin/orders").with(admin()).param("sort", "createdAt").param("dir", "asc"))
+                .andExpect(jsonPath("$.items[0].id").value(zara))
+                .andExpect(jsonPath("$.items[2].id").value(mike));
+        mockMvc.perform(get("/api/admin/orders").with(admin()).param("sort", "createdAt").param("dir", "desc"))
+                .andExpect(jsonPath("$.items[0].id").value(mike));
+        mockMvc.perform(get("/api/admin/orders").with(admin()).param("sort", "customerName").param("dir", "asc"))
+                .andExpect(jsonPath("$.items[0].id").value(alice))
+                .andExpect(jsonPath("$.items[2].id").value(zara));
+        mockMvc.perform(get("/api/admin/orders").with(admin()).param("sort", "customerName").param("dir", "desc"))
+                .andExpect(jsonPath("$.items[0].id").value(zara));
+        mockMvc.perform(get("/api/admin/orders").with(admin()).param("sort", "city").param("dir", "asc"))
+                .andExpect(jsonPath("$.items[0].id").value(mike));
+        mockMvc.perform(get("/api/admin/orders").with(admin()).param("sort", "city").param("dir", "desc"))
+                .andExpect(jsonPath("$.items[0].id").value(zara));
+        mockMvc.perform(get("/api/admin/orders").with(admin()).param("sort", "status").param("dir", "asc"))
+                .andExpect(jsonPath("$.items[0].id").value(alice));
+        mockMvc.perform(get("/api/admin/orders").with(admin()).param("sort", "status").param("dir", "desc"))
+                .andExpect(jsonPath("$.items[2].id").value(alice));
+
+        mockMvc.perform(get("/api/admin/orders").with(admin()).param("sort", "bogus"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/admin/orders").with(admin()).param("dir", "sideways"))
+                .andExpect(status().isBadRequest());
+
+        String csv = new String(mockMvc.perform(get("/api/admin/orders/export.csv").with(admin())
+                        .param("sort", "customerName").param("dir", "asc"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray(), StandardCharsets.UTF_8);
+        assertTrue(csv.indexOf("Alice") < csv.indexOf("Mike"));
+        assertTrue(csv.indexOf("Mike") < csv.indexOf("Zara"));
+    }
+
 }

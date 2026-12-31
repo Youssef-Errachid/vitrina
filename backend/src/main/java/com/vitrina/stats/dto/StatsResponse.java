@@ -1,7 +1,8 @@
 package com.vitrina.stats.dto;
 
+import com.vitrina.web.dto.PageResponse;
+
 import java.time.LocalDate;
-import java.util.List;
 
 public record StatsResponse(
         LocalDate from,
@@ -9,5 +10,5 @@ public record StatsResponse(
         long visits,
         long orders,
         Double conversionRate,
-        List<ProductStats> products) {
+        PageResponse<ProductStats> products) {
 }

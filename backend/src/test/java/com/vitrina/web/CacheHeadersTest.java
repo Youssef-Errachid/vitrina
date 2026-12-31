@@ -48,7 +48,7 @@ class CacheHeadersTest {
 
     @Test
     void api_isNoStore() throws Exception {
-        mockMvc.perform(get("/api/public/categories"))
+        mockMvc.perform(get("/api/public/products"))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", containsString("no-store")));
     }

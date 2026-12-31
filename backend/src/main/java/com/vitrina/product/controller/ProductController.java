@@ -4,7 +4,9 @@ import com.vitrina.product.dto.ProductRequest;
 import com.vitrina.product.dto.ProductResponse;
 import com.vitrina.product.dto.ProductSummaryResponse;
 import com.vitrina.product.dto.TemplateChangeRequest;
+import com.vitrina.product.entity.ProductStatus;
 import com.vitrina.product.service.ProductService;
+import com.vitrina.web.dto.PageResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -33,8 +35,21 @@ public class ProductController {
     }
 
     @GetMapping("/api/admin/products")
-    public List<ProductSummaryResponse> list() {
-        return service.findAll();
+    public PageResponse<ProductSummaryResponse> list(
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) ProductStatus status,
+            @RequestParam(required = false) Long categoryId,
+            @RequestParam(required = false) Long templateId,
+            @RequestParam(required = false) Boolean showOnHome,
+            @RequestParam(required = false) Long excludeId,
+            @RequestParam(required = false) String ids,
+            @RequestParam(defaultValue = "fr") String lang,
+            @RequestParam(defaultValue = "id") String sort,
+            @RequestParam(defaultValue = "desc") String dir,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return service.findPage(q, status, categoryId, templateId, showOnHome, excludeId,
+                ids, lang, sort, dir, page, size);
     }
 
     @GetMapping("/api/admin/products/{id}")

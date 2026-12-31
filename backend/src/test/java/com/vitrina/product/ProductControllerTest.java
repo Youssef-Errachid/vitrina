@@ -255,5 +255,106 @@ class ProductControllerTest {
                 .andExpect(jsonPath("$[2].description").isNotEmpty())
                 .andExpect(jsonPath("$[3].code").value("gallery"));
     }
+    @Test
+    void adminList_defaultsFiltersLiteralSearchAndIdsIncludingDrafts() throws Exception {
+        Long alpha = create("alpha", "PUBLISHED", "Alpha");
+        Long beta = create("beta", "DRAFT", "Beta");
+        // Literal wildcard characters are searchable text.
+        String percent = body("percent", "PUBLISHED", "100% Cotton").replace("\"price\": 199.00", "\"price\": 50.00");
+        Long percentId = ((Number) JsonPath.read(mockMvc.perform(post("/api/admin/products").with(admin())
+                        .contentType(MediaType.APPLICATION_JSON).content(percent))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.id")).longValue();
+        String underscore = body("underscore", "PUBLISHED", "A_B Store").replace("\"price\": 199.00", "\"price\": 75.00");
+        Long underscoreId = ((Number) JsonPath.read(mockMvc.perform(post("/api/admin/products").with(admin())
+                        .contentType(MediaType.APPLICATION_JSON).content(underscore))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.id")).longValue();
+
+        mockMvc.perform(get("/api/admin/products").with(admin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items", hasSize(4)))
+                .andExpect(jsonPath("$.items[0].id").value(underscoreId))
+                .andExpect(jsonPath("$.items[0].categoryNames.en").value("Shoes"))
+                .andExpect(jsonPath("$.page").value(0))
+                .andExpect(jsonPath("$.size").value(20))
+                .andExpect(jsonPath("$.totalItems").value(4))
+                .andExpect(jsonPath("$.totalPages").value(1));
+
+        mockMvc.perform(get("/api/admin/products").with(admin()).param("q", "aLpH"))
+                .andExpect(jsonPath("$.items", hasSize(1)))
+                .andExpect(jsonPath("$.items[0].id").value(alpha));
+        mockMvc.perform(get("/api/admin/products").with(admin()).param("q", "%"))
+                .andExpect(jsonPath("$.items", hasSize(1)))
+                .andExpect(jsonPath("$.items[0].id").value(percentId));
+        mockMvc.perform(get("/api/admin/products").with(admin()).param("q", "_"))
+                .andExpect(jsonPath("$.items", hasSize(1)))
+                .andExpect(jsonPath("$.items[0].id").value(underscoreId));
+        mockMvc.perform(get("/api/admin/products").with(admin()).param("status", "DRAFT"))
+                .andExpect(jsonPath("$.items", hasSize(1)))
+                .andExpect(jsonPath("$.items[0].id").value(beta));
+        mockMvc.perform(get("/api/admin/products").with(admin()).param("showOnHome", "false"))
+                .andExpect(jsonPath("$.items", hasSize(4)));
+        mockMvc.perform(get("/api/admin/products").with(admin()).param("excludeId", String.valueOf(alpha)))
+                .andExpect(jsonPath("$.totalItems").value(3));
+        mockMvc.perform(get("/api/admin/products").with(admin()).param("ids", alpha + "," + beta))
+                .andExpect(jsonPath("$.items", hasSize(2)))
+                .andExpect(jsonPath("$.items[0].status").value("DRAFT"))
+                .andExpect(jsonPath("$.items[1].status").value("PUBLISHED"));
+        mockMvc.perform(get("/api/admin/products").with(admin()).param("categoryId", "999999"))
+                .andExpect(jsonPath("$.items", hasSize(0)));
+        mockMvc.perform(get("/api/admin/products").with(admin()).param("templateId", String.valueOf(templateId)))
+                .andExpect(jsonPath("$.items", hasSize(4)));
+    }
+
+    @Test
+    void adminList_sortsEveryColumnBothDirectionsAndValidatesPaging() throws Exception {
+        Long one = create("one", "PUBLISHED", "Alpha");
+        Long two = create("two", "DRAFT", "Beta");
+        Long three = create("three", "PUBLISHED", "Gamma");
+        mockMvc.perform(get("/api/admin/products").with(admin()).param("sort", "id").param("dir", "asc"))
+                .andExpect(jsonPath("$.items[0].id").value(one))
+                .andExpect(jsonPath("$.items[2].id").value(three));
+        mockMvc.perform(get("/api/admin/products").with(admin()).param("sort", "id").param("dir", "desc"))
+                .andExpect(jsonPath("$.items[0].id").value(three));
+        mockMvc.perform(get("/api/admin/products").with(admin()).param("sort", "name").param("lang", "en").param("dir", "asc"))
+                .andExpect(jsonPath("$.items[0].id").value(one))
+                .andExpect(jsonPath("$.items[2].id").value(three));
+        mockMvc.perform(get("/api/admin/products").with(admin()).param("sort", "name").param("lang", "en").param("dir", "desc"))
+                .andExpect(jsonPath("$.items[0].id").value(three));
+        mockMvc.perform(get("/api/admin/products").with(admin()).param("sort", "price").param("dir", "asc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items", hasSize(3)));
+        mockMvc.perform(get("/api/admin/products").with(admin()).param("sort", "price").param("dir", "desc"))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/admin/products").with(admin()).param("sort", "status").param("dir", "asc"))
+                .andExpect(jsonPath("$.items[0].id").value(two));
+        mockMvc.perform(get("/api/admin/products").with(admin()).param("sort", "status").param("dir", "desc"))
+                .andExpect(jsonPath("$.items[2].id").value(two));
+
+        mockMvc.perform(get("/api/admin/products").with(admin()).param("sort", "bogus"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/admin/products").with(admin()).param("dir", "sideways"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/admin/products").with(admin()).param("lang", "de"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/admin/products").with(admin()).param("page", "-1"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/admin/products").with(admin()).param("size", "0"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/admin/products").with(admin()).param("size", "500"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.size").value(100));
+        mockMvc.perform(get("/api/admin/products").with(admin()).param("size", "1").param("page", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items", hasSize(1)))
+                .andExpect(jsonPath("$.totalItems").value(3))
+                .andExpect(jsonPath("$.totalPages").value(3));
+    }
+
+    @Test
+    void adminList_withoutToken_returns401() throws Exception {
+        mockMvc.perform(get("/api/admin/products"))
+                .andExpect(status().isUnauthorized());
+    }
+
 }
 

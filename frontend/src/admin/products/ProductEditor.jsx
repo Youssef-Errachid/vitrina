@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLocation, useNavigate } from 'react-router'
 import { api } from '../../lib/api'
 import { slugify } from '../../lib/format'
@@ -13,6 +13,7 @@ import {
   templateOptionLabel,
   templateTagline,
 } from '../i18n'
+import { invalidateAdminQueries } from '../invalidation'
 import { ErrorMessage } from '../ui'
 import { findMissing, imageCount, MAX_RELATED, MAX_REVIEWS, toForm, toRequest } from './productForm'
 import {
@@ -56,7 +57,7 @@ export default function ProductEditor({ product, categories, templateId, templat
         : api('/admin/products', { method: 'POST', body }),
     onSuccess: (data) => {
       queryClient.setQueryData(['product', String(data.id)], data)
-      queryClient.invalidateQueries({ queryKey: ['products'] })
+      invalidateAdminQueries(queryClient)
       setDirty(false)
       if (product) {
         setSaved(true)
@@ -470,12 +471,60 @@ function ReviewsCard({ reviews, supported, templateName, onChange }) {
   )
 }
 
+const RELATED_SEARCH_DELAY = 350
+
 // Related products: chosen by the admin, in order. Empty = no related products.
 function RelatedCard({ productId, relatedIds, supported, templateName, onChange }) {
   const { lang: uiLang, t } = useAdminLang()
-  const all = useQuery({ queryKey: ['products'], queryFn: () => api('/admin/products') })
-  const byId = Object.fromEntries((all.data ?? []).map((p) => [p.id, p]))
-  const choices = (all.data ?? []).filter((p) => p.id !== productId && !relatedIds.includes(p.id))
+  const [search, setSearch] = useState('')
+  const [term, setTerm] = useState('')
+  const full = relatedIds.length >= MAX_RELATED
+
+  useEffect(() => {
+    const timer = setTimeout(() => setTerm(search.trim()), RELATED_SEARCH_DELAY)
+    return () => clearTimeout(timer)
+  }, [search])
+
+  // Selected ids are loaded explicitly (including drafts) and re-ordered from relatedIds.
+  const selected = useQuery({
+    queryKey: ['products', 'related-ids', productId ?? null, uiLang, relatedIds.join(',')],
+    queryFn: () => {
+      const query = new URLSearchParams({
+        ids: relatedIds.join(','),
+        size: String(Math.min(100, Math.max(20, relatedIds.length))),
+        lang: uiLang,
+      })
+      return api(`/admin/products?${query.toString()}`)
+    },
+    enabled: relatedIds.length > 0,
+    refetchOnWindowFocus: true,
+  })
+
+  // Server-side search with the same 20-result page size as the admin list.
+  const results = useQuery({
+    queryKey: ['products', 'related-search', term, productId ?? null, uiLang],
+    queryFn: () => {
+      const query = new URLSearchParams({
+        size: '20',
+        sort: 'name',
+        dir: 'asc',
+        lang: uiLang,
+      })
+      if (term) query.set('q', term)
+      if (productId) query.set('excludeId', String(productId))
+      return api(`/admin/products?${query.toString()}`)
+    },
+    enabled: !full,
+    placeholderData: keepPreviousData,
+    refetchOnWindowFocus: true,
+  })
+
+  const selectedById = Object.fromEntries((selected.data?.items ?? []).map((p) => [p.id, p]))
+  const resultById = Object.fromEntries((results.data?.items ?? []).map((p) => [p.id, p]))
+  const choices = (results.data?.items ?? []).filter(
+    (p) => p.id !== productId && !relatedIds.includes(p.id),
+  )
+
   return (
     <section className={`${CARD_CLASS} flex flex-col gap-login-gutter-md`}>
       <div className="flex flex-col gap-login-gutter-xs">
@@ -490,7 +539,7 @@ function RelatedCard({ productId, relatedIds, supported, templateName, onChange 
       {relatedIds.length > 0 && (
         <ul className="flex flex-col divide-y divide-login-outline-variant overflow-hidden rounded-login-md border border-login-outline-variant bg-login-surface-container">
           {relatedIds.map((id, i) => {
-            const p = byId[id]
+            const p = selectedById[id] ?? resultById[id]
             return (
               <li key={id} className="flex items-center gap-login-gutter-sm px-login-gutter-md py-login-gutter-sm">
                 {p?.imageUrl ? (
@@ -543,21 +592,65 @@ function RelatedCard({ productId, relatedIds, supported, templateName, onChange 
           })}
         </ul>
       )}
-      <select
-        className={SELECT_CLASS}
-        value=""
-        disabled={relatedIds.length >= MAX_RELATED || choices.length === 0}
-        onChange={(e) => e.target.value && onChange([...relatedIds, Number(e.target.value)])}
-        aria-label={t('addRelatedProductAria')}
-      >
-        <option value="">{choices.length === 0 ? t('noOtherProducts') : t('addRelatedProduct')}</option>
-        {choices.map((p) => (
-          <option key={p.id} value={p.id}>
-            {displayName(p.names, uiLang)}
-            {p.status === 'DRAFT' ? ` (${t('draftLower')})` : ''}
-          </option>
-        ))}
-      </select>
+      <ErrorMessage error={selected.error ?? results.error} className={ERROR_CLASS} />
+      <div className="flex flex-col gap-login-gutter-sm">
+        <input
+          type="search"
+          className={INPUT_CLASS}
+          value={search}
+          disabled={full}
+          aria-label={t('searchRelatedProducts')}
+          placeholder={t('searchRelatedPlaceholder')}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        {!full && results.isPending ? (
+          <p className="font-login-body text-login-body-md text-login-warm-chestnut">{t('loading')}</p>
+        ) : !full && choices.length === 0 ? (
+          <p className="font-login-body text-login-body-md text-login-on-surface-variant">
+            {term ? t('noMatchingProducts') : t('noOtherProducts')}
+          </p>
+        ) : !full ? (
+          <ul className="max-h-72 divide-y divide-login-outline-variant overflow-y-auto rounded-login-md border border-login-outline-variant bg-login-surface-container">
+            {choices.map((p) => (
+              <li key={p.id}>
+                <button
+                  type="button"
+                  className="flex w-full items-center gap-login-gutter-sm px-login-gutter-md py-login-gutter-sm text-start transition-colors duration-login-state-change ease-login-state-change hover:bg-login-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-login-accent"
+                  onClick={() => onChange([...relatedIds, p.id])}
+                >
+                  {p.imageUrl ? (
+                    <img
+                      src={p.imageUrl}
+                      alt=""
+                      className="h-10 w-10 shrink-0 rounded-login-sm border border-login-outline-variant object-cover"
+                    />
+                  ) : (
+                    <span
+                      aria-hidden="true"
+                      className="h-10 w-10 shrink-0 rounded-login-sm border border-login-outline-variant bg-login-surface"
+                    />
+                  )}
+                  <span className="min-w-0 flex-1 truncate font-login-body text-login-body-md text-login-on-surface">
+                    {displayName(p.names, uiLang)}
+                  </span>
+                  {p.status === 'DRAFT' && (
+                    <span className="inline-flex shrink-0 items-center rounded-login-full border border-login-muted-taupe px-login-gutter-sm py-0.5 font-login-mono text-login-mono-sm text-login-warm-chestnut">
+                      {t('draftLower')}
+                    </span>
+                  )}
+                  <span className="material-symbols-outlined text-login-body-lg text-login-on-surface-variant" aria-hidden="true">
+                    add
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="font-login-body text-login-body-md text-login-on-surface-variant">
+            {t('relatedProductsLimit', { max: MAX_RELATED })}
+          </p>
+        )}
+      </div>
     </section>
   )
 }

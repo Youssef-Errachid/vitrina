@@ -14,7 +14,7 @@ export default function GalleryTemplate({ product, text, preview, show, options 
   const { lang, t, money } = useLang()
   const { main, gallery } = splitMedia(product.media ?? [])
   const hero = main ?? gallery[0] ?? null
-  const categoryName = useCategoryName(product.categoryId, lang)
+  const categoryName = useCategoryName(product.categoryNames, lang)
   const features = show.features ? product.features ?? [] : []
   const faqs = show.faq ? product.faqs ?? [] : []
   const related = show.related ? product.related ?? [] : []

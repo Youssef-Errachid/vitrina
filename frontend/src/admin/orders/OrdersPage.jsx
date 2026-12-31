@@ -1,94 +1,65 @@
-import { useEffect, useState } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useSearchParams } from 'react-router'
 import { api, apiDownload } from '../../lib/api'
 import { useAdminLang } from '../adminLangContext'
 import { statusLabel } from '../i18n'
-import { ErrorMessage, headerSelectClass, PageHeader } from '../ui'
+import { invalidateAdminQueries } from '../invalidation'
+import { ListSearch, ListSelect, Pagination, SortControls } from '../listControls'
+import { useAdminListState, useClampPage } from '../listState'
+import { ErrorMessage, PageHeader } from '../ui'
+import { useTabVisible } from '../useTabVisible'
 import OrderCard from './OrderCard'
 import { ORDER_STATUSES } from './orderStatus'
 
 const PAGE_SIZE = 20
 
-const HEADER_INPUT_CLASS =
-  'rounded-login-full border border-login-outline-variant bg-login-surface px-login-gutter-md py-login-gutter-sm font-login-body text-login-body-md text-login-on-surface transition-colors duration-login-state-change ease-login-state-change focus:border-login-accent focus:outline-none focus:ring-1 focus:ring-login-accent'
-
-function useTabVisible() {
-  const [visible, setVisible] = useState(() => document.visibilityState === 'visible')
-  useEffect(() => {
-    const onChange = () => setVisible(document.visibilityState === 'visible')
-    document.addEventListener('visibilitychange', onChange)
-    return () => document.removeEventListener('visibilitychange', onChange)
-  }, [])
-  return visible
-}
-
 export default function OrdersPage() {
   const { t } = useAdminLang()
-  const [params, setParams] = useSearchParams()
-  const status = params.get('status') ?? ''
-  const q = params.get('q') ?? ''
-  const rawPage = Number.parseInt(params.get('page') ?? '0', 10)
-  const page = Number.isFinite(rawPage) && rawPage >= 0 ? rawPage : 0
-  const [search, setSearch] = useState(q)
-  const [lastQ, setLastQ] = useState(q)
   const visible = useTabVisible()
   const queryClient = useQueryClient()
-
-  // Keep the input in sync when q changes from the URL (Telegram link, back button).
-  if (q !== lastQ) {
-    setLastQ(q)
-    setSearch(q)
-  }
-
-  // Delayed search: update the URL 350 ms after typing stops and reset to page 0.
-  useEffect(() => {
-    const trimmed = search.trim()
-    if (trimmed === q) return undefined
-    const timer = setTimeout(() => {
-      setParams(
-        (previous) => {
-          const next = new URLSearchParams(previous)
-          if (trimmed) next.set('q', trimmed)
-          else next.delete('q')
-          next.delete('page')
-          return next
-        },
-        { replace: true },
-      )
-    }, 350)
-    return () => clearTimeout(timer)
-  }, [search, q, setParams])
+  const list = useAdminListState({
+    defaultSort: 'createdAt',
+    defaultDir: 'desc',
+    filters: { status: '' },
+  })
+  const { q, search, setSearch, page, setPage, sort, dir, setSort, toggleDir, filters, setFilter } = list
+  const { status } = filters
 
   const orders = useQuery({
-    queryKey: ['orders', { status, q, page, size: PAGE_SIZE }],
+    queryKey: ['orders', { status, q, sort, dir, page, size: PAGE_SIZE }],
     queryFn: () => {
-      const query = new URLSearchParams({ page: String(page), size: String(PAGE_SIZE) })
+      const query = new URLSearchParams({
+        page: String(page),
+        size: String(PAGE_SIZE),
+        sort,
+        dir,
+      })
       if (status) query.set('status', status)
       if (q) query.set('q', q)
       return api(`/admin/orders?${query.toString()}`)
     },
     placeholderData: keepPreviousData,
     refetchInterval: visible ? 30_000 : false,
+    refetchOnWindowFocus: true,
   })
+
+  useClampPage(orders, page, setPage)
 
   const changeStatus = useMutation({
     mutationFn: ({ id, next }) => api(`/admin/orders/${id}/status`, { method: 'PATCH', body: { status: next } }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['orders'] }),
+    onSuccess: () => invalidateAdminQueries(queryClient),
   })
 
   const updateOrder = useMutation({
     mutationFn: ({ id, body }) => api(`/admin/orders/${id}`, { method: 'PATCH', body }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['orders'] }),
+    onSuccess: () => invalidateAdminQueries(queryClient),
   })
 
   const exportCsv = useMutation({
     mutationFn: () => {
-      const query = new URLSearchParams()
+      const query = new URLSearchParams({ sort, dir })
       if (status) query.set('status', status)
       if (q) query.set('q', q)
-      const suffix = query.toString()
-      return apiDownload(`/admin/orders/export.csv${suffix ? `?${suffix}` : ''}`)
+      return apiDownload(`/admin/orders/export.csv?${query.toString()}`)
     },
     onSuccess: (blob) => {
       const url = URL.createObjectURL(blob)
@@ -102,53 +73,24 @@ export default function OrdersPage() {
     },
   })
 
-  function updateFilter(key, value) {
-    setParams((previous) => {
-      const next = new URLSearchParams(previous)
-      if (value) next.set(key, value)
-      else next.delete(key)
-      if (key !== 'page') next.delete('page')
-      return next
-    })
-  }
-
   const items = orders.data?.items ?? []
   const count = orders.data?.totalItems
-  const totalPages = orders.data?.totalPages ?? 0
   const emptyLabel = status ? statusLabel(t, status) : ''
+  const sortOptions = [
+    { value: 'createdAt', label: t('sortCreatedAt') },
+    { value: 'customerName', label: t('sortCustomerName') },
+    { value: 'city', label: t('sortCity') },
+    { value: 'status', label: t('sortStatus') },
+  ]
 
   return (
     <div className="flex flex-col gap-login-gutter-lg">
-      <PageHeader
-        title={t('ordersTitle')}
-        description={t('ordersDescription')}
-      >
+      <PageHeader title={t('ordersTitle')} description={t('ordersDescription')}>
         {count !== undefined && (
           <span className="font-login-mono text-login-mono-sm text-login-warm-chestnut tabular-nums">
             {t('orderCount', { count })}
           </span>
         )}
-        <input
-          type="search"
-          aria-label={t('searchOrders')}
-          placeholder={t('searchOrdersPlaceholder')}
-          className={`${HEADER_INPUT_CLASS} min-w-56`}
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-        <select
-          aria-label={t('filterByStatus')}
-          className={headerSelectClass}
-          value={status}
-          onChange={(e) => updateFilter('status', e.target.value)}
-        >
-          <option value="">{t('allStatuses')}</option>
-          {ORDER_STATUSES.map((s) => (
-            <option key={s} value={s}>
-              {statusLabel(t, s)}
-            </option>
-          ))}
-        </select>
         <button
           type="button"
           className="inline-flex items-center justify-center gap-login-gutter-xs rounded-login-full border border-login-outline-variant bg-login-surface px-login-gutter-md py-login-gutter-sm font-login-label text-login-label-lg text-login-on-surface transition-colors duration-login-state-change ease-login-state-change hover:bg-login-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-login-accent disabled:cursor-not-allowed disabled:opacity-60"
@@ -162,8 +104,36 @@ export default function OrdersPage() {
         </button>
       </PageHeader>
 
+      <div className="flex flex-wrap items-center gap-login-gutter-sm">
+        <ListSearch
+          value={search}
+          onChange={setSearch}
+          label={t('searchOrders')}
+          placeholder={t('searchOrdersPlaceholder')}
+        />
+        <ListSelect
+          label={t('filterByStatus')}
+          value={status}
+          onChange={(value) => setFilter('status', value)}
+        >
+          <option value="">{t('allStatuses')}</option>
+          {ORDER_STATUSES.map((s) => (
+            <option key={s} value={s}>
+              {statusLabel(t, s)}
+            </option>
+          ))}
+        </ListSelect>
+        <SortControls
+          sort={sort}
+          dir={dir}
+          onSortChange={setSort}
+          onToggleDir={toggleDir}
+          options={sortOptions}
+        />
+      </div>
+
       <ErrorMessage
-        error={orders.error ?? changeStatus.error ?? exportCsv.error}
+        error={orders.error ?? changeStatus.error ?? updateOrder.error ?? exportCsv.error}
         className="rounded-login-md border border-login-error/30 bg-login-error/10 px-login-gutter-md py-login-gutter-sm font-login-body text-login-body-md text-login-error"
       />
 
@@ -196,32 +166,11 @@ export default function OrdersPage() {
               />
             ))}
           </section>
-          {totalPages > 1 && (
-            <nav
-              aria-label={t('orderList')}
-              className="flex flex-wrap items-center justify-between gap-login-gutter-sm"
-            >
-              <button
-                type="button"
-                disabled={page <= 0}
-                onClick={() => updateFilter('page', page > 1 ? String(page - 1) : '')}
-                className="inline-flex items-center justify-center rounded-login-full border border-login-outline-variant bg-login-surface px-login-gutter-md py-login-gutter-sm font-login-label text-login-label-lg text-login-on-surface transition-colors duration-login-state-change ease-login-state-change hover:bg-login-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-login-accent disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {t('previousPage')}
-              </button>
-              <span className="font-login-mono text-login-mono-sm text-login-on-surface-variant tabular-nums">
-                {t('pageOf', { page: page + 1, total: totalPages })}
-              </span>
-              <button
-                type="button"
-                disabled={page + 1 >= totalPages}
-                onClick={() => updateFilter('page', String(page + 1))}
-                className="inline-flex items-center justify-center rounded-login-full border border-login-outline-variant bg-login-surface px-login-gutter-md py-login-gutter-sm font-login-label text-login-label-lg text-login-on-surface transition-colors duration-login-state-change ease-login-state-change hover:bg-login-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-login-accent disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {t('nextPage')}
-              </button>
-            </nav>
-          )}
+          <Pagination
+            page={page}
+            totalPages={orders.data?.totalPages ?? 0}
+            onPageChange={setPage}
+          />
         </>
       )}
     </div>

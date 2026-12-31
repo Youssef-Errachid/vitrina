@@ -29,7 +29,7 @@ public class SecurityConfig {
                         .requestMatchers("/error").permitAll()
                         .requestMatchers("/api/public/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/public/products",
-                                "/api/public/products/*", "/api/public/categories").permitAll()
+                                "/api/public/products/*").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/public/products/*/visits",
                                 "/api/public/orders").permitAll()
                         .requestMatchers("/api/admin", "/api/admin/**").hasAuthority("SCOPE_ADMIN")

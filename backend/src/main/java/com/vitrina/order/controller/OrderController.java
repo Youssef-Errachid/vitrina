@@ -1,6 +1,5 @@
 package com.vitrina.order.controller;
 
-import com.vitrina.order.dto.OrderPageResponse;
 import com.vitrina.order.dto.OrderRequest;
 import com.vitrina.order.dto.OrderResponse;
 import com.vitrina.order.dto.OrderStatusRequest;
@@ -9,6 +8,7 @@ import com.vitrina.order.dto.PublicOrderResponse;
 import com.vitrina.order.entity.OrderStatus;
 import com.vitrina.order.service.OrderClientInfo;
 import com.vitrina.order.service.OrderService;
+import com.vitrina.web.dto.PageResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
@@ -42,25 +42,23 @@ public class OrderController {
         return PublicOrderResponse.from(service.create(request, client));
     }
 
-    // Optional status and search filters, paginated, newest first.
+    // Optional status and search filters, paginated, newest first by default.
     @GetMapping("/api/admin/orders")
-    public OrderPageResponse list(@RequestParam(required = false) OrderStatus status,
-                                  @RequestParam(required = false) String q,
-                                  @RequestParam(defaultValue = "0") int page,
-                                  @RequestParam(defaultValue = "20") int size) {
-        if (page < 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "page must be zero or greater");
-        }
-        if (size < 1) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "size must be at least 1");
-        }
-        return service.findPage(status, q, page, Math.min(size, 100));
+    public PageResponse<OrderResponse> list(@RequestParam(required = false) OrderStatus status,
+                                            @RequestParam(required = false) String q,
+                                            @RequestParam(defaultValue = "createdAt") String sort,
+                                            @RequestParam(defaultValue = "desc") String dir,
+                                            @RequestParam(defaultValue = "0") int page,
+                                            @RequestParam(defaultValue = "20") int size) {
+        return service.findPage(status, q, sort, dir, page, size);
     }
 
     @GetMapping("/api/admin/orders/export.csv")
     public ResponseEntity<byte[]> exportCsv(@RequestParam(required = false) OrderStatus status,
-                                            @RequestParam(required = false) String q) {
-        byte[] body = service.exportCsv(status, q);
+                                            @RequestParam(required = false) String q,
+                                            @RequestParam(defaultValue = "createdAt") String sort,
+                                            @RequestParam(defaultValue = "desc") String dir) {
+        byte[] body = service.exportCsv(status, q, sort, dir);
         return ResponseEntity.ok()
                 .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"orders.csv\"")

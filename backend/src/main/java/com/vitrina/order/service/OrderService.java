@@ -1,6 +1,5 @@
 package com.vitrina.order.service;
 
-import com.vitrina.order.dto.OrderPageResponse;
 import com.vitrina.order.dto.OrderRequest;
 import com.vitrina.order.dto.OrderRequest.AttributionRequest;
 import com.vitrina.order.dto.OrderResponse;
@@ -14,6 +13,8 @@ import com.vitrina.order.phone.MoroccanPhone;
 import com.vitrina.order.repository.OrderItemRepository;
 import com.vitrina.order.repository.OrderRepository;
 import com.vitrina.order.tracking.OrderSavedEvent;
+import com.vitrina.web.AdminListSupport;
+import com.vitrina.web.dto.PageResponse;
 import com.vitrina.product.entity.Product;
 import com.vitrina.product.entity.ProductStatus;
 import com.vitrina.product.entity.ProductTranslation;
@@ -21,6 +22,8 @@ import com.vitrina.product.repository.ProductRepository;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.JpaSort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -133,17 +136,34 @@ public class OrderService {
     }
 
     @Transactional(readOnly = true)
-    public OrderPageResponse findPage(OrderStatus status, String q, int page, int size) {
+    public PageResponse<OrderResponse> findPage(OrderStatus status, String q, String sort, String dir,
+                                                int page, int size) {
+        int safePage = AdminListSupport.page(page);
+        int safeSize = AdminListSupport.size(size);
+        Sort sortOrder = sort(sort, dir);
         SearchTerms terms = searchTerms(q);
         Page<CustomerOrder> found = orders.search(status, terms.hasQuery(), terms.nameTerm(),
-                terms.idValue(), terms.phoneTerm(), PageRequest.of(page, size));
+                terms.idValue(), terms.phoneTerm(), PageRequest.of(safePage, safeSize, sortOrder));
         Map<Long, List<OrderItem>> items = itemsByOrder(found.getContent());
         List<OrderResponse> rows = found.getContent().stream()
                 .map(order -> mapper.toResponseWithItems(order,
                         items.getOrDefault(order.getId(), List.of())))
                 .toList();
-        return new OrderPageResponse(rows, found.getNumber(), found.getSize(),
-                found.getTotalElements(), found.getTotalPages());
+        return PageResponse.of(rows, found.getNumber(), found.getSize(), found.getTotalElements());
+    }
+
+    private static Sort sort(String sort, String dir) {
+        String direction = AdminListSupport.dir(dir, "desc");
+        String key = sort == null ? "createdAt" : sort;
+        String expression = switch (key) {
+            case "createdAt" -> "o.createdAt";
+            case "customerName" -> "lower(o.customerName)";
+            case "city" -> "lower(o.city)";
+            case "status" -> "o.status";
+            default -> throw AdminListSupport.badRequest("Unknown sort");
+        };
+        Sort.Direction d = Sort.Direction.fromString(direction);
+        return JpaSort.unsafe(d, expression).and(JpaSort.unsafe(d, "o.id"));
     }
 
     @Transactional(readOnly = true)
@@ -202,10 +222,11 @@ public class OrderService {
     }
 
     @Transactional(readOnly = true)
-    public byte[] exportCsv(OrderStatus status, String q) {
+    public byte[] exportCsv(OrderStatus status, String q, String sort, String dir) {
+        Sort sortOrder = sort(sort, dir);
         SearchTerms terms = searchTerms(q);
         List<CustomerOrder> found = orders.searchAll(status, terms.hasQuery(), terms.nameTerm(),
-                terms.idValue(), terms.phoneTerm());
+                terms.idValue(), terms.phoneTerm(), sortOrder);
         Map<Long, List<OrderItem>> items = itemsByOrder(found);
         StringBuilder csv = new StringBuilder("\uFEFF");
         csv.append("id,date,status,customer,phone,city,address,product,quantity,total,source,campaign,note\n");

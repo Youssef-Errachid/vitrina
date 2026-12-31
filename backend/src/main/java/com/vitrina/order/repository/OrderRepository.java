@@ -7,6 +7,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.data.domain.Sort;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -33,7 +34,6 @@ public interface OrderRepository extends JpaRepository<CustomerOrder, Long> {
                    or locate(:nameTerm, lower(o.customerName)) > 0
                    or (:idValue is not null and o.id = :idValue)
                    or (:phoneTerm <> '' and locate(:phoneTerm, o.phone) > 0))
-            order by o.createdAt desc, o.id desc
             """, countQuery = """
             select count(o) from CustomerOrder o
             where (:status is null or o.status = :status)
@@ -56,11 +56,11 @@ public interface OrderRepository extends JpaRepository<CustomerOrder, Long> {
                    or locate(:nameTerm, lower(o.customerName)) > 0
                    or (:idValue is not null and o.id = :idValue)
                    or (:phoneTerm <> '' and locate(:phoneTerm, o.phone) > 0))
-            order by o.createdAt desc, o.id desc
             """)
     List<CustomerOrder> searchAll(@Param("status") OrderStatus status,
                                   @Param("hasQuery") boolean hasQuery,
                                   @Param("nameTerm") String nameTerm,
                                   @Param("idValue") Long idValue,
-                                  @Param("phoneTerm") String phoneTerm);
+                                  @Param("phoneTerm") String phoneTerm,
+                                  Sort sort);
 }

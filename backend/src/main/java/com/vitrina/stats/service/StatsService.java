@@ -1,12 +1,11 @@
 package com.vitrina.stats.service;
 
-import com.vitrina.product.entity.Product;
 import com.vitrina.product.entity.ProductStatus;
-import com.vitrina.product.entity.ProductTranslation;
-import com.vitrina.product.repository.ProductRepository;
 import com.vitrina.ratelimit.FixedWindowRateLimiter;
 import com.vitrina.stats.dto.ProductStats;
 import com.vitrina.stats.dto.StatsResponse;
+import com.vitrina.web.AdminListSupport;
+import com.vitrina.web.dto.PageResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -16,30 +15,56 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Duration;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 // Visits, orders and conversion rate per product (cahier §4.3 "Statistics").
 @Service
 public class StatsService {
 
     private static final long MAX_DAYS = 366;
+    private static final Set<String> SORTS = Set.of("visits", "orders", "units", "conversionRate", "name");
+
+    // Only products visible in the admin list: all published products plus drafts with activity.
+    private static final String AGGREGATE_FROM = """
+            from product p
+            left join (
+                select product_id, sum(visit_count) as visits
+                from page_visit
+                where visit_date between ? and ?
+                group by product_id
+            ) v on v.product_id = p.id
+            left join (
+                select oi.product_id, count(distinct o.id) as orders_count, sum(oi.quantity) as units_count
+                from order_item oi join customer_order o on o.id = oi.order_id
+                where o.created_at >= ? and o.created_at < ?
+                group by oi.product_id
+            ) o on o.product_id = p.id
+            where p.status = 'PUBLISHED'
+               or coalesce(v.visits, 0) > 0
+               or coalesce(o.orders_count, 0) > 0
+            """;
 
     private final JdbcTemplate jdbc;
-    private final ProductRepository products;
     private final ZoneId zone;
     private final FixedWindowRateLimiter rateLimiter;
     private final int maxVisits;
     private final Duration visitWindow;
 
-    public StatsService(JdbcTemplate jdbc, ProductRepository products,
+    public StatsService(JdbcTemplate jdbc,
                         @Value("${app.timezone:UTC}") String zone,
                         FixedWindowRateLimiter rateLimiter,
                         @Value("${app.visits.rate-limit.max:60}") int maxVisits,
                         @Value("${app.visits.rate-limit.window-minutes:10}") long visitWindowMinutes) {
         this.jdbc = jdbc;
-        this.products = products;
         this.zone = ZoneId.of(zone);
         this.rateLimiter = rateLimiter;
         this.maxVisits = maxVisits;
@@ -70,58 +95,116 @@ public class StatsService {
     }
 
     @Transactional(readOnly = true)
-    public StatsResponse stats(LocalDate from, LocalDate to) {
+    public StatsResponse stats(LocalDate from, LocalDate to, String lang, String sort, String dir,
+                               int page, int size) {
         if (from.isAfter(to)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "from must be before to");
         }
         if (ChronoUnit.DAYS.between(from, to) >= MAX_DAYS) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The period can be at most one year");
         }
+        int safePage = AdminListSupport.page(page);
+        int safeSize = AdminListSupport.size(size);
+        String language = AdminListSupport.lang(lang);
+        String direction = AdminListSupport.dir(dir, "desc");
+        String sortKey = sort == null ? "visits" : sort;
+        if (!SORTS.contains(sortKey)) {
+            throw AdminListSupport.badRequest("Unknown sort");
+        }
 
-        Map<Long, Long> visits = new HashMap<>();
-        jdbc.query("""
-                SELECT product_id, SUM(visit_count) FROM page_visit
-                WHERE visit_date BETWEEN ? AND ? GROUP BY product_id
-                """, rs -> {
-            visits.put(rs.getLong(1), rs.getLong(2));
-        }, from, to);
+        LocalDateTime start = from.atStartOfDay();
+        LocalDateTime endExclusive = to.plusDays(1).atStartOfDay();
 
-        // Orders placed in the period, whatever their status now.
-        Map<Long, long[]> orders = new HashMap<>(); // productId -> {orders, units}
-        jdbc.query("""
-                SELECT oi.product_id, COUNT(DISTINCT o.id), SUM(oi.quantity)
-                FROM order_item oi JOIN customer_order o ON o.id = oi.order_id
-                WHERE o.created_at >= ? AND o.created_at < ?
-                GROUP BY oi.product_id
-                """, rs -> {
-            orders.put(rs.getLong(1), new long[]{rs.getLong(2), rs.getLong(3)});
-        }, from.atStartOfDay(), to.plusDays(1).atStartOfDay());
+        Long totalRows = jdbc.queryForObject("select count(*) " + AGGREGATE_FROM, Long.class,
+                from, to, start, endExclusive);
+        long totalItems = totalRows == null ? 0 : totalRows;
+        Map<String, Object> totals = jdbc.queryForMap("""
+                select coalesce(sum(coalesce(v.visits, 0)), 0) as visits,
+                       coalesce(sum(coalesce(o.orders_count, 0)), 0) as orders_count
+                """ + AGGREGATE_FROM, from, to, start, endExclusive);
+        long totalVisits = ((Number) totals.get("visits")).longValue();
+        long totalOrders = ((Number) totals.get("orders_count")).longValue();
 
         List<ProductStats> rows = new ArrayList<>();
-        for (Product p : products.findAll()) {
-            long v = visits.getOrDefault(p.getId(), 0L);
-            long[] o = orders.getOrDefault(p.getId(), new long[]{0, 0});
-            if (p.getStatus() != ProductStatus.PUBLISHED && v == 0 && o[0] == 0) {
-                continue; // hide drafts that have no activity
+        long offset = (long) safePage * safeSize;
+        if (totalItems > 0 && offset < totalItems) {
+            StringBuilder sql = new StringBuilder("""
+                    select p.id, p.slug, p.status,
+                           coalesce(v.visits, 0) as visits_count,
+                           coalesce(o.orders_count, 0) as orders_count,
+                           coalesce(o.units_count, 0) as units_count
+                    """).append(AGGREGATE_FROM);
+            List<Object> params = new ArrayList<>(List.of(from, to, start, endExclusive));
+            // The language join is added after the aggregate joins so it can filter only the sort column.
+            String pageSql;
+            if ("name".equals(sortKey)) {
+                pageSql = sql.toString().replace(
+                        "where p.status = 'PUBLISHED'",
+                        "left join product_translation spt on spt.product_id = p.id and spt.lang = ?\n            where p.status = 'PUBLISHED'");
+                params.add(language);
+            } else {
+                pageSql = sql.toString();
             }
-            rows.add(new ProductStats(p.getId(), p.getSlug(), names(p.getTranslations()), p.getStatus(),
-                    v, o[0], o[1], rate(o[0], v)));
-        }
-        rows.sort(Comparator.comparingLong(ProductStats::visits).reversed()
-                .thenComparing(Comparator.comparingLong(ProductStats::orders).reversed()));
+            StringBuilder ordered = new StringBuilder(pageSql);
+            if ("conversionRate".equals(sortKey)) {
+                ordered.append(" order by case when coalesce(v.visits, 0) = 0 then 1 else 0 end asc, ")
+                        .append("case when coalesce(v.visits, 0) = 0 then 0 else ")
+                        .append("(coalesce(o.orders_count, 0) * 1.0) / coalesce(v.visits, 0) end ")
+                        .append(direction)
+                        .append(", p.id ").append(direction);
+            } else {
+                String expression = switch (sortKey) {
+                    case "orders" -> "coalesce(o.orders_count, 0)";
+                    case "units" -> "coalesce(o.units_count, 0)";
+                    case "name" -> "lower(spt.name)";
+                    default -> "coalesce(v.visits, 0)";
+                };
+                ordered.append(" order by ").append(expression).append(" ").append(direction)
+                        .append(", p.id ").append(direction);
+            }
+            ordered.append(" limit ? offset ?");
+            params.add(safeSize);
+            params.add(offset);
 
-        long totalVisits = rows.stream().mapToLong(ProductStats::visits).sum();
-        long totalOrders = rows.stream().mapToLong(ProductStats::orders).sum();
-        return new StatsResponse(from, to, totalVisits, totalOrders, rate(totalOrders, totalVisits), rows);
+            List<StatsRow> rawRows = jdbc.query(ordered.toString(), (rs, rowNum) -> new StatsRow(
+                    rs.getLong("id"), rs.getString("slug"),
+                    ProductStatus.valueOf(rs.getString("status")),
+                    rs.getLong("visits_count"), rs.getLong("orders_count"), rs.getLong("units_count")),
+                    params.toArray());
+            List<Long> ids = rawRows.stream().map(StatsRow::id).toList();
+            Map<Long, Map<String, String>> names = loadNames(ids);
+            rows = rawRows.stream().map(row -> new ProductStats(
+                    row.id(), row.slug(), names.getOrDefault(row.id(), Map.of()), row.status(),
+                    row.visits(), row.orders(), row.units(), rate(row.orders(), row.visits()))).toList();
+        }
+
+        return new StatsResponse(from, to, totalVisits, totalOrders, rate(totalOrders, totalVisits),
+                PageResponse.of(rows, safePage, safeSize, totalItems));
+    }
+
+    private Map<Long, Map<String, String>> loadNames(List<Long> ids) {
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        String placeholders = String.join(",", Collections.nCopies(ids.size(), "?"));
+        Map<Long, Map<String, String>> names = new HashMap<>();
+        jdbc.query("select product_id, lang, name from product_translation where product_id in ("
+                        + placeholders + ")",
+                (java.sql.ResultSet rs) -> {
+                    while (rs.next()) {
+                        names.computeIfAbsent(rs.getLong(1), ignored -> new LinkedHashMap<>())
+                                .put(rs.getString(2), rs.getString(3));
+                    }
+                    return null;
+                }, ids.toArray());
+        return names;
     }
 
     private static Double rate(long orders, long visits) {
         return visits == 0 ? null : Math.round(orders * 10000.0 / visits) / 10000.0;
     }
 
-    private static Map<String, String> names(Map<String, ProductTranslation> translations) {
-        Map<String, String> names = new HashMap<>();
-        translations.forEach((lang, t) -> names.put(lang, t.getName()));
-        return names;
+    private record StatsRow(Long id, String slug, ProductStatus status,
+                            long visits, long orders, long units) {
     }
 }
