@@ -62,6 +62,23 @@ class RedisSettingsCacheTest {
     }
 
     @Test
+    void updateDuringLoad_writesWithTheVersionReadBeforeLoading() {
+        when(values.get("cache:settings:version")).thenReturn("4", "5");
+        SettingsResponse expected = response("0612345678");
+
+        SettingsResponse result = cache.get("public", SettingsResponse.class, () -> {
+            // Simulate an admin update committing while the database is being read.
+            cache.evictNow();
+            return expected;
+        });
+
+        assertEquals(expected, result);
+        verify(values, times(1)).get("cache:settings:version");
+        verify(values).set(eq("cache:settings:v4:public"), anyString(), eq(Duration.ofMinutes(60)));
+        verify(values, never()).set(eq("cache:settings:v5:public"), anyString(), any(Duration.class));
+    }
+
+    @Test
     void evictAfterCommit_bumpsVersionSoOldEntryIsIgnored() {
         cache.evictNow();
         verify(values).increment("cache:settings:version");

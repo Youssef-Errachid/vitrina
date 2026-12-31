@@ -69,11 +69,14 @@ public class SettingsService {
                 if (raw.length() > MAX_WHATSAPP) {
                     throw badRequest("whatsappNumber is too long");
                 }
-                if (MoroccanPhone.normalize(raw).isEmpty()) {
+                String normalized = MoroccanPhone.normalize(raw).orElse(null);
+                if (normalized == null) {
                     throw badRequest("whatsappNumber must be a valid Moroccan phone number");
                 }
+                s.setWhatsappNumber(normalized);
+            } else {
+                s.setWhatsappNumber(null);
             }
-            s.setWhatsappNumber(raw.isEmpty() ? null : raw);
         }
         if (request.metaPixelId() != null) {
             String raw = request.metaPixelId().trim();

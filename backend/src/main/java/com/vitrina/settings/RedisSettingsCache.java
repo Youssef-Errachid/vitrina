@@ -35,9 +35,10 @@ public class RedisSettingsCache implements SettingsCache {
 
     @Override
     public <T> T get(String key, Class<T> type, Supplier<T> loader) {
+        String fullKey;
         try {
             String version = redis.opsForValue().get(VERSION_KEY);
-            String fullKey = PUBLIC_KEY.formatted(version == null ? "0" : version);
+            fullKey = PUBLIC_KEY.formatted(version == null ? "0" : version);
             String cached = redis.opsForValue().get(fullKey);
             if (cached != null) {
                 return json.readValue(cached, type);
@@ -45,11 +46,10 @@ public class RedisSettingsCache implements SettingsCache {
         } catch (RuntimeException e) {
             // Redis down or bad entry: serve from the database.
             log.warn("Settings cache unavailable, reading from database: {}", e.getMessage());
+            return loader.get();
         }
         T value = loader.get();
         try {
-            String version = redis.opsForValue().get(VERSION_KEY);
-            String fullKey = PUBLIC_KEY.formatted(version == null ? "0" : version);
             redis.opsForValue().set(fullKey, json.writeValueAsString(value), ttl);
         } catch (RuntimeException e) {
             log.warn("Could not cache settings: {}", e.getMessage());

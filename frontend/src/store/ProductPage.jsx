@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react'
+import { useEffect, useId } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useLocation, useParams } from 'react-router'
 import { api } from '../lib/api'
@@ -16,16 +16,13 @@ export default function ProductPage() {
   const { slug } = useParams()
   const location = useLocation()
   const { lang, t } = useLang()
-  const lastFetched = useRef(0)
   const product = useQuery({
     queryKey: ['store-product', slug],
     queryFn: () => api(`/public/products/${slug}`),
     // Refetch on focus only when the cached product is older than one minute,
     // so price and availability stay current without re-sending visits/Meta events.
-    refetchOnWindowFocus: () => Date.now() - lastFetched.current > 60_000,
-    onSuccess: () => {
-      lastFetched.current = Date.now()
-    },
+    staleTime: 60_000,
+    refetchOnWindowFocus: true,
   })
   const viewId = useId()
 
@@ -50,14 +47,17 @@ export default function ProductPage() {
 
   let content
   const data = product.data
+  const trackedProductId = data?.id
+  const trackedName = data ? (pick(data.translations, lang)?.name ?? data.slug) : ''
+  const trackedValue = data ? Number(data.price) : 0
   useEffect(() => {
-    if (!data) return undefined
+    if (!trackedProductId) return undefined
     return trackProductView(viewId, {
-      productId: data.id,
-      contentName: pick(data.translations, lang)?.name ?? data.slug,
-      value: Number(data.price),
+      productId: trackedProductId,
+      contentName: trackedName,
+      value: trackedValue,
     })
-  }, [viewId, data, lang])
+  }, [viewId, trackedProductId, trackedName, trackedValue])
 
   if (product.data) {
     content = <ProductView product={product.data} />

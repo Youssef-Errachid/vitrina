@@ -18,9 +18,6 @@ export default function SignaturePieces({ onReady, onCollectionChange }) {
     queryFn: () => api('/public/products'),
   })
 
-  // Category names come from each product's categoryNames (no separate categories request).
-  const categoryName = (id) =>
-    pick(products.data?.find((product) => product.id === id)?.categoryNames, lang)
   const featured = useMemo(() => products.data ?? [], [products.data])
 
   const categoryNames = useMemo(() => {
@@ -97,7 +94,7 @@ export default function SignaturePieces({ onReady, onCollectionChange }) {
             <ProductTeaserCard
               key={product.id}
               product={product}
-              categoryName={categoryName(product.categoryId)}
+              categoryName={pick(product.categoryNames, lang)}
             />
           ))}
         </div>
