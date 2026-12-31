@@ -26,11 +26,18 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable()) // token in a header, no cookies
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/public/**", "/error").permitAll()
-                        .requestMatchers("/api/admin/**").hasAuthority("SCOPE_ADMIN")
-                        // React app pages and built files; admin data stays protected by /api/admin/**
-                        .requestMatchers(HttpMethod.GET, "/", "/p/**", "/privacy", "/admin", "/admin/**",
-                                "/assets/**", "/fonts/**", "/favicon.svg").permitAll()
+                        .requestMatchers("/error").permitAll()
+                        .requestMatchers("/api/public/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/public/products",
+                                "/api/public/products/*", "/api/public/categories").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/public/products/*/visits",
+                                "/api/public/orders").permitAll()
+                        .requestMatchers("/api/admin", "/api/admin/**").hasAuthority("SCOPE_ADMIN")
+                        // Unknown API routes stay denied and never fall through to the HTML app.
+                        .requestMatchers("/api", "/api/**").denyAll()
+                        // Browser GET routes: existing files (assets/fonts/icons) and React pages.
+                        // PageController returns the React 404 page with HTTP 404 for unknown routes.
+                        .requestMatchers(HttpMethod.GET, "/**").permitAll()
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults()))
                 .build();

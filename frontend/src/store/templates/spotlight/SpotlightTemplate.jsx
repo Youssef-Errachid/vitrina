@@ -1,4 +1,5 @@
 import { useRef } from 'react'
+import { cloudinaryImage } from '../../../lib/cloudinary'
 import { pick } from '../../i18n'
 import OrderForm from '../../OrderForm'
 import { Description, Faq } from '../../sections'
@@ -74,9 +75,15 @@ export default function SpotlightTemplate({ product, text, preview, show, option
               />
             ) : (
               <img
-                src={hero.url}
+                {...cloudinaryImage(hero.url, {
+                  width: 800,
+                  sizes: '(min-width: 1024px) 420px, 100vw',
+                })}
                 alt=""
+                width={800}
+                height={600}
                 loading="lazy"
+                decoding="async"
                 className="aspect-[4/3] w-full rounded-2xl object-cover"
               />
             ))}
@@ -151,9 +158,16 @@ export default function SpotlightTemplate({ product, text, preview, show, option
                   />
                 ) : (
                   <img
-                    src={hero.url}
+                    {...cloudinaryImage(hero.url, {
+                      width: 1200,
+                      sizes: '(min-width: 1024px) 620px, 100vw',
+                    })}
                     alt={text.name}
+                    width={1200}
+                    height={1200}
                     loading="eager"
+                    fetchPriority="high"
+                    decoding="async"
                     className="absolute inset-0 h-full w-full object-cover"
                   />
                 )

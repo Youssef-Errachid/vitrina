@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
-import vitrenaLogo from '../assets/vitrenaLogo.png'
+import vitrenaLogo from '../assets/landing/vitrenaLogo.webp'
 import AdminLanguageSwitcher from './AdminLanguageSwitcher'
 import { useAdminLang } from './adminLangContext'
 
@@ -52,6 +52,8 @@ export default function AdminHeader({ onLogout }) {
               <img
                 src={vitrenaLogo}
                 alt="Vitrina"
+                width={480}
+                height={160}
                 className="h-8 w-auto mix-blend-screen"
               />
             </Link>

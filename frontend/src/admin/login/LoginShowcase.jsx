@@ -1,5 +1,5 @@
 import loginArch from '../../assets/login-arch.webp'
-import vitrenaLogo from '../../assets/vitrenaLogo.png'
+import vitrenaLogo from '../../assets/landing/vitrenaLogo.webp'
 import { useAdminLang } from '../adminLangContext'
 
 export default function LoginShowcase() {
@@ -34,6 +34,8 @@ export default function LoginShowcase() {
           <img
             src={vitrenaLogo}
             alt="Vitrina"
+            width={480}
+            height={160}
             className="h-8 w-auto mix-blend-screen"
           />
           <span className="w-10 h-px bg-login-accent" aria-hidden="true"></span>

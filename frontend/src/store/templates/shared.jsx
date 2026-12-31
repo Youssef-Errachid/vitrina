@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { cloudinaryImage } from '../../lib/cloudinary'
 import { pick } from '../i18n'
 import { STORE_WHATSAPP } from '../storeConfig'
 import { useLang } from '../useLang'
@@ -39,11 +40,15 @@ export function WhatsAppOrderLink({ productName, price, className = '' }) {
 export function ProductCard({ product, className = '', imageClassName = 'rounded-xl', priceClassName = '' }) {
   const { lang, money } = useLang()
   const name = pick(product.names, lang)
+  const image = cloudinaryImage(product.imageUrl, {
+    width: 480,
+    sizes: '(min-width: 1024px) 280px, (min-width: 640px) 33vw, 50vw',
+  })
   return (
     <Link to={`/p/${product.slug}`} className={`group block ${className}`}>
       <div className={`aspect-square overflow-hidden bg-[#EAD7C6] ${imageClassName}`}>
         {product.imageUrl && (
-          <img src={product.imageUrl} alt="" loading="lazy"
+          <img {...image} width={480} height={480} alt="" loading="lazy"
                className="h-full w-full object-cover transition duration-300 group-hover:scale-105" />
         )}
       </div>

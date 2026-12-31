@@ -2,6 +2,7 @@ package com.vitrina.stats.controller;
 
 import com.vitrina.stats.dto.StatsResponse;
 import com.vitrina.stats.service.StatsService;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -20,8 +21,8 @@ public class StatsController {
     // Called once per browser session by the product page.
     @PostMapping("/api/public/products/{id}/visits")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void visit(@PathVariable Long id) {
-        service.recordVisit(id);
+    public void visit(@PathVariable Long id, HttpServletRequest http) {
+        service.recordVisit(id, http.getRemoteAddr());
     }
 
     // ?from=2026-12-01&to=2026-12-31 (dates included); default: the last 30 days.

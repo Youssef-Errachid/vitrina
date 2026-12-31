@@ -33,7 +33,27 @@ function landingMotionPreload() {
   }
 }
 
+// Preload the login arch image only where it is above the fold: the landing
+// hero and the admin login showcase. Store and privacy pages skip it.
+function loginArchPreload() {
+  return {
+    name: 'login-arch-preload',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle(_, bundle) {
+      const html = bundle['index.html']
+      if (!html || html.type !== 'asset') return
+      const image = Object.values(bundle).find(
+        (item) => item.type === 'asset' && /(^|\/)login-arch-[^/]+\.webp$/.test(item.fileName),
+      )
+      if (!image) return
+      const script = `<script>if(location.pathname==='/'||location.pathname==='/admin/login'){const l=document.createElement('link');l.rel='preload';l.as='image';l.type='image/webp';l.href='/${image.fileName}';l.setAttribute('fetchpriority','high');document.head.appendChild(l)}</script>`
+      html.source = html.source.replace('</head>', `${script}</head>`)
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), landingMotionPreload()],
+  plugins: [react(), tailwindcss(), landingMotionPreload(), loginArchPreload()],
   server: { proxy: { '/api': 'http://localhost:8080' } },
 })

@@ -29,7 +29,7 @@ public class MetaCapiDispatcher {
         }
         try {
             String fbc = event.fbc();
-            if (fbc == null && event.fbclid() != null) {
+            if (fbc == null && event.fbclid() != null && event.fbclid().length() <= 500) {
                 // Documented format when _fbc is missing: fb.1.<creation_time_ms>.<fbclid>
                 fbc = "fb.1." + System.currentTimeMillis() + "." + event.fbclid();
             }

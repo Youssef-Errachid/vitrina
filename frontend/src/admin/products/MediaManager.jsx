@@ -345,7 +345,7 @@ export default function MediaManager({ productId, media }) {
                 key={v.id}
                 className="flex flex-col overflow-hidden rounded-login-lg border border-login-outline-variant bg-login-surface shadow-sm"
               >
-                <video src={v.url} className="aspect-square w-full bg-login-espresso object-cover" muted controls />
+                <video src={v.url} className="aspect-square w-full bg-login-espresso object-cover" muted controls preload="metadata" />
                 <div className="flex justify-end border-t border-login-outline-variant bg-login-surface-container p-1">
                   <WizardButton
                     variant="iconDanger"

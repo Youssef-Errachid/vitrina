@@ -9,6 +9,8 @@ import com.vitrina.product.entity.ProductStatus;
 import com.vitrina.product.entity.ProductTranslation;
 import com.vitrina.product.repository.ProductRepository;
 import com.vitrina.stats.service.StatsService;
+import com.vitrina.support.InMemoryFixedWindowRateLimiter;
+import com.vitrina.support.RateLimiterTestConfig;
 import com.vitrina.template.repository.TemplateRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -16,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
@@ -33,6 +36,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@Import(RateLimiterTestConfig.class)
 class StatsControllerTest {
 
     @Autowired MockMvc mockMvc;
@@ -41,12 +45,14 @@ class StatsControllerTest {
     @Autowired CategoryRepository categories;
     @Autowired TemplateRepository templates;
     @Autowired StatsService stats;
+    @Autowired InMemoryFixedWindowRateLimiter rateLimiter;
 
     private Product runner;
     private Product draft;
 
     @BeforeEach
     void setUp() {
+        rateLimiter.reset();
         clean();
         Category category = categories.save(new Category("shoes",
                 Map.of("ar", "أحذية", "fr", "Chaussures", "en", "Shoes")));
@@ -99,6 +105,23 @@ class StatsControllerTest {
                 .andExpect(jsonPath("$.products[0].slug").value("runner"))
                 .andExpect(jsonPath("$.products[0].units").value(3))
                 .andExpect(jsonPath("$.products[0].names.en").value("Runner"));
+    }
+
+    @Test
+    void visitsAboveTheIpLimit_return204ButAreNotCounted() throws Exception {
+        for (int i = 0; i < 60; i++) {
+            mockMvc.perform(post("/api/public/products/{id}/visits", runner.getId()))
+                    .andExpect(status().isNoContent());
+        }
+        mockMvc.perform(post("/api/public/products/{id}/visits", runner.getId()))
+                .andExpect(status().isNoContent());
+
+        LocalDate today = stats.today();
+        mockMvc.perform(get("/api/admin/stats").with(admin())
+                        .param("from", today.toString()).param("to", today.toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.visits").value(60))
+                .andExpect(jsonPath("$.products[0].visits").value(60));
     }
 
     @Test

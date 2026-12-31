@@ -5,6 +5,7 @@ import com.vitrina.category.entity.Category;
 import com.vitrina.category.repository.CategoryRepository;
 import com.vitrina.order.repository.OrderRepository;
 import com.vitrina.order.service.OrderRateLimiter;
+import com.vitrina.order.service.PhoneOrderRateLimiter;
 import com.vitrina.order.tracking.MetaCapiClient;
 import com.vitrina.order.tracking.MetaCapiSettings;
 import com.vitrina.order.tracking.MetaPurchaseEvent;
@@ -64,6 +65,7 @@ class OrderControllerTest {
 
     // No Redis in tests.
     @MockitoBean OrderRateLimiter rateLimiter;
+    @MockitoBean PhoneOrderRateLimiter phoneRateLimiter;
     // No real Meta API calls in tests.
     @MockitoBean MetaCapiClient metaCapiClient;
     @MockitoBean MetaCapiSettings metaCapiSettings;
@@ -80,6 +82,7 @@ class OrderControllerTest {
         publishedId = products.save(product(category, "runner", ProductStatus.PUBLISHED)).getId();
         draftId = products.save(product(category, "hidden", ProductStatus.DRAFT)).getId();
         given(rateLimiter.tryAcquire(anyString())).willReturn(true);
+        given(phoneRateLimiter.tryAcquire(anyString())).willReturn(true);
     }
 
     // Orders reference products, products reference categories: delete in that order.
@@ -176,10 +179,10 @@ class OrderControllerTest {
     }
 
     @Test
-    void tooLongAttribution_isTruncatedAndOrderAccepted() throws Exception {
+    void tooLongAttribution_isTruncatedOrDroppedAndOrderAccepted() throws Exception {
         String attribution = """
                 "attribution": {"utmSource": "%s", "utmContent": "%s", "fbclid": "%s"}
-                """.formatted("s".repeat(300), "c".repeat(300), "f".repeat(600));
+                """.formatted("s".repeat(300), "c".repeat(300), "f".repeat(501));
         String response = mockMvc.perform(post("/api/public/orders")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body(publishedId, 1, "0612345678", attribution)))
@@ -191,8 +194,59 @@ class OrderControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.attribution.utmSource").value("s".repeat(255)))
                 .andExpect(jsonPath("$.attribution.utmContent").value("c".repeat(255)))
-                .andExpect(jsonPath("$.attribution.fbclid").value("f".repeat(500)))
+                .andExpect(jsonPath("$.attribution.fbclid").doesNotExist())
                 .andExpect(jsonPath("$.attribution.utmMedium").doesNotExist());
+    }
+
+    @Test
+    void maximumLengthClickIdentifiers_areKept() throws Exception {
+        given(metaCapiSettings.enabled()).willReturn(true);
+        String fbclid = "f".repeat(500);
+        String fbc = "c".repeat(1000);
+        String fbp = "p".repeat(255);
+        String tracking = """
+                "attribution": {"fbclid": "%s"},
+                "eventId": "evt-max", "consent": true, "fbc": "%s", "fbp": "%s"
+                """.formatted(fbclid, fbc, fbp);
+        String response = mockMvc.perform(post("/api/public/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(publishedId, 1, "0612345678", tracking)))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        long id = ((Number) JsonPath.read(response, "$.id")).longValue();
+
+        mockMvc.perform(get("/api/admin/orders/{id}", id).with(admin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.attribution.fbclid").value(fbclid));
+
+        ArgumentCaptor<MetaPurchaseEvent> captor = ArgumentCaptor.forClass(MetaPurchaseEvent.class);
+        verify(metaCapiClient, timeout(3000)).sendPurchase(captor.capture());
+        assertEquals(fbc, captor.getValue().fbc());
+        assertEquals(fbp, captor.getValue().fbp());
+    }
+
+    @Test
+    void oversizedFbcFbpAndFbclid_areDroppedAndOrderAccepted() throws Exception {
+        given(metaCapiSettings.enabled()).willReturn(true);
+        String tracking = """
+                "attribution": {"fbclid": "%s"},
+                "eventId": "evt-too-long", "consent": true, "fbc": "%s", "fbp": "%s"
+                """.formatted("f".repeat(501), "c".repeat(1001), "p".repeat(256));
+        String response = mockMvc.perform(post("/api/public/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(publishedId, 1, "0612345678", tracking)))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        long id = ((Number) JsonPath.read(response, "$.id")).longValue();
+
+        mockMvc.perform(get("/api/admin/orders/{id}", id).with(admin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.attribution.fbclid").doesNotExist());
+
+        ArgumentCaptor<MetaPurchaseEvent> captor = ArgumentCaptor.forClass(MetaPurchaseEvent.class);
+        verify(metaCapiClient, timeout(3000)).sendPurchase(captor.capture());
+        assertNull(captor.getValue().fbc());
+        assertNull(captor.getValue().fbp());
     }
 
     @Test

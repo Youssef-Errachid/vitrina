@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import vitrenaLogo from '../../assets/vitrenaLogo.png'
+import vitrenaLogo from '../../assets/landing/vitrenaLogo.webp'
 import AdminLanguageSwitcher from '../AdminLanguageSwitcher'
 import { useAdminLang } from '../adminLangContext'
 
@@ -49,6 +49,8 @@ export default function LoginForm({
             <img
               src={vitrenaLogo}
               alt="Vitrina"
+              width={480}
+              height={160}
               className="h-7 w-auto mix-blend-screen"
             />
           </span>

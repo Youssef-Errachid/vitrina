@@ -47,12 +47,6 @@ export default function LandingFooter({ showCollection = true }) {
           >
             {t(footer.privacy)}
           </a>
-          <a
-            href="/admin/login"
-            className="inline-flex min-h-6 items-center font-login-label text-login-label-sm uppercase text-login-warm-chestnut transition-colors duration-login-state-change ease-login-state-change hover:text-login-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-login-accent"
-          >
-            {t(footer.admin)}
-          </a>
         </div>
       </div>
     </footer>

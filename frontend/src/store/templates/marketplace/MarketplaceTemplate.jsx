@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { cloudinaryImage } from '../../../lib/cloudinary'
 import { pick } from '../../i18n'
 import OrderForm from '../../OrderForm'
 import { Description, Faq } from '../../sections'
@@ -81,7 +82,15 @@ export default function MarketplaceTemplate({ product, text, preview, show, opti
             <div className="rounded-3xl bg-[#FAF3EC] p-5 shadow-sm ring-1 ring-[#EAD7C6]/70">
               {main && (
                 <div className="mb-4 flex items-center gap-3 border-b border-[#EAD7C6] pb-4">
-                  <img src={main.url} alt="" className="h-14 w-14 rounded-xl object-cover" />
+                  <img
+                    {...cloudinaryImage(main.url, { width: 320, sizes: '56px' })}
+                    alt=""
+                    width={56}
+                    height={56}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-14 w-14 rounded-xl object-cover"
+                  />
                   <p className="line-clamp-2 text-sm font-medium">{text.name}</p>
                 </div>
               )}
@@ -148,7 +157,22 @@ function MediaItem({ item, name, eager = false, className = '' }) {
   if (item.type === 'VIDEO') {
     return <video src={item.url} className={`bg-black object-contain ${className}`} controls playsInline muted preload="metadata" />
   }
-  return <img src={item.url} alt={name} loading={eager ? 'eager' : 'lazy'} className={`object-cover ${className}`} />
+  const image = cloudinaryImage(item.url, {
+    width: eager ? 1200 : 800,
+    sizes: eager ? '(min-width: 1024px) 640px, 100vw' : '(min-width: 1024px) 640px, 50vw',
+  })
+  return (
+    <img
+      {...image}
+      alt={name}
+      width={1200}
+      height={1200}
+      loading={eager ? 'eager' : 'lazy'}
+      fetchPriority={eager ? 'high' : undefined}
+      decoding="async"
+      className={`object-cover ${className}`}
+    />
+  )
 }
 
 // Swipeable stage + thumbnails. With one item there are no thumbnails or arrows.
@@ -250,7 +274,15 @@ function Thumb({ item, active, onClick }) {
           <svg viewBox="0 0 20 20" className="h-6 w-6" aria-hidden="true"><path fill="currentColor" d="M6 4l10 6-10 6z" /></svg>
         </span>
       ) : (
-        <img src={item.url} alt="" loading="lazy" className="h-full w-full object-cover" />
+        <img
+          {...cloudinaryImage(item.url, { width: 320, sizes: '80px' })}
+          alt=""
+          width={80}
+          height={80}
+          loading="lazy"
+          decoding="async"
+          className="h-full w-full object-cover"
+        />
       )}
     </button>
   )

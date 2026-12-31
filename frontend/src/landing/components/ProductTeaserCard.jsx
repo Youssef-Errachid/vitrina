@@ -1,4 +1,5 @@
 import { ArrowUpRight } from 'lucide-react'
+import { cloudinaryImage } from '../../lib/cloudinary'
 import { pick } from '../lang'
 import { useLang } from '../../store/useLang'
 
@@ -10,6 +11,10 @@ export default function ProductTeaserCard({ product, categoryName }) {
     product.oldPrice !== null &&
     product.oldPrice !== undefined &&
     Number(product.oldPrice) > Number(product.price)
+  const image = cloudinaryImage(product.imageUrl, {
+    width: 800,
+    sizes: '(min-width: 768px) 33vw, 100vw',
+  })
 
   return (
     <a
@@ -20,7 +25,7 @@ export default function ProductTeaserCard({ product, categoryName }) {
       <div className="aspect-[4/3] w-full overflow-hidden bg-login-surface-container">
         {product.imageUrl ? (
           <img
-            src={product.imageUrl}
+            {...image}
             alt={name}
             width={800}
             height={600}
