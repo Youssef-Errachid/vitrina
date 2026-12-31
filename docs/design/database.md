@@ -76,7 +76,10 @@ erDiagram
                      string phone
                      string city
                      string address
+                     string lang
                      string status
+                     string note
+                     bigint duplicate_of_order_id
                      datetime created_at }
     order_item { bigint id PK
                  bigint order_id FK
@@ -103,3 +106,7 @@ erDiagram
 - `product_related` stores the admin's manually chosen related products in display order. Only published related
   products are returned; drafts never appear. An empty choice returns no related products (no automatic same-category
   fallback).
+- Orders (V7): `phone` is stored normalized as `+212XXXXXXXXX`; `address` is optional; `lang` is the customer's
+  storefront language (`ar`, `fr` or `en`, nullable); `note` is an admin-only internal follow-up note; and
+  `duplicate_of_order_id` points to a possible earlier duplicate order (same normalized phone and product within
+  24 hours, excluding cancelled orders). These internal fields are never exposed in the public order response.

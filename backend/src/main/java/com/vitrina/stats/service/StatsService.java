@@ -34,7 +34,7 @@ public class StatsService {
     private final Duration visitWindow;
 
     public StatsService(JdbcTemplate jdbc, ProductRepository products,
-                        @Value("${app.timezone:Africa/Casablanca}") String zone,
+                        @Value("${app.timezone:UTC}") String zone,
                         FixedWindowRateLimiter rateLimiter,
                         @Value("${app.visits.rate-limit.max:60}") int maxVisits,
                         @Value("${app.visits.rate-limit.window-minutes:10}") long visitWindowMinutes) {

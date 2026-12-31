@@ -4,7 +4,15 @@ export function formatMAD(value) {
 }
 
 export function formatDate(iso) {
-  return new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
+  if (!iso) return ''
+  // Backend timestamps are UTC without an offset (LocalDateTime); treat them as UTC
+  // and display them in UTC so the admin UI matches the database and CSV export.
+  const utc = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(iso) ? iso : `${iso}Z`
+  return new Date(utc).toLocaleString('en-GB', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone: 'UTC',
+  })
 }
 
 // "Black Runner 2" -> "black-runner-2", matching the backend slug pattern.

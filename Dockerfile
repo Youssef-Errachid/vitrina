@@ -23,10 +23,12 @@ RUN ./mvnw -q -B package -DskipTests && cp target/*.jar /build/app.jar
 
 # 3. Small runtime image
 FROM eclipse-temurin:25-jre
-ENV TZ=Africa/Casablanca
+# UTC everywhere: Morocco permanently returned to GMT+0 on 2026-09-20, which older JDK tzdb builds miss.
+# Keeping the container and JVM in UTC makes order timestamps and statistics stable and DST-free.
+ENV TZ=UTC
 RUN groupadd --system vitrina && useradd --system --gid vitrina vitrina
 WORKDIR /app
 COPY --from=backend /build/app.jar app.jar
 USER vitrina
 EXPOSE 8080
-ENTRYPOINT ["java", "-Duser.timezone=Africa/Casablanca", "-XX:MaxRAMPercentage=75", "-jar", "/app/app.jar"]
+ENTRYPOINT ["java", "-Duser.timezone=UTC", "-XX:MaxRAMPercentage=75", "-jar", "/app/app.jar"]

@@ -19,12 +19,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Map;
 
 import static org.hamcrest.Matchers.hasSize;
@@ -45,6 +47,7 @@ class StatsControllerTest {
     @Autowired CategoryRepository categories;
     @Autowired TemplateRepository templates;
     @Autowired StatsService stats;
+    @Autowired JdbcTemplate jdbc;
     @Autowired InMemoryFixedWindowRateLimiter rateLimiter;
 
     private Product runner;
@@ -105,6 +108,28 @@ class StatsControllerTest {
                 .andExpect(jsonPath("$.products[0].slug").value("runner"))
                 .andExpect(jsonPath("$.products[0].units").value(3))
                 .andExpect(jsonPath("$.products[0].names.en").value("Runner"));
+    }
+
+    @Test
+    void orderAt2330Utc_isCountedOnThatSameUtcDay() throws Exception {
+        CustomerOrder order = new CustomerOrder("Sara", "0612345678", "Rabat", "12 rue Example");
+        order.addItem(runner, 1, runner.getPrice());
+        CustomerOrder saved = orders.save(order);
+        jdbc.update("update customer_order set created_at = ? where id = ?",
+                LocalDateTime.of(2026, 12, 31, 23, 30), saved.getId());
+
+        mockMvc.perform(get("/api/admin/stats").with(admin())
+                        .param("from", "2026-12-31").param("to", "2026-12-31"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.orders").value(1))
+                .andExpect(jsonPath("$.products[0].orders").value(1))
+                .andExpect(jsonPath("$.products[0].units").value(1));
+
+        // It must not leak into the next UTC day.
+        mockMvc.perform(get("/api/admin/stats").with(admin())
+                        .param("from", "2027-01-01").param("to", "2027-01-01"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.orders").value(0));
     }
 
     @Test

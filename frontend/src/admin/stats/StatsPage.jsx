@@ -12,9 +12,9 @@ const PERIODS = [
   { days: 90, key: 'last90Days' },
 ]
 
-// YYYY-MM-DD in the browser's local time.
+// YYYY-MM-DD in UTC, matching the backend's UTC statistics days.
 function isoDay(date) {
-  return date.toLocaleDateString('en-CA')
+  return date.toLocaleDateString('en-CA', { timeZone: 'UTC' })
 }
 
 function percent(rate) {
@@ -26,7 +26,7 @@ export default function StatsPage() {
   const [days, setDays] = useState(30)
   const to = new Date()
   const from = new Date(to)
-  from.setDate(to.getDate() - (days - 1))
+  from.setUTCDate(to.getUTCDate() - (days - 1))
   const range = { from: isoDay(from), to: isoDay(to) }
 
   const stats = useQuery({

@@ -11,8 +11,9 @@ services:
       redis:
         condition: service_healthy
     environment:
-      TZ: Africa/Casablanca
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/vitrina
+      # UTC everywhere: Morocco's 2026 return to GMT+0 is not in every JDK tzdb; UTC has no DST.
+      TZ: UTC
+      SPRING_DATASOURCE_URL: "jdbc:mysql://mysql:3306/vitrina?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true"
       SPRING_DATASOURCE_USERNAME: vitrina
       SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env.prod}
       SPRING_DATA_REDIS_HOST: redis
@@ -29,13 +30,18 @@ services:
       META_CAPI_ACCESS_TOKEN: ${META_CAPI_ACCESS_TOKEN:-}
       META_GRAPH_API_VERSION: ${META_GRAPH_API_VERSION:-v23.0}
       META_TEST_EVENT_CODE: ${META_TEST_EVENT_CODE:-}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+      APP_PUBLIC_URL: ${APP_PUBLIC_URL:-https://${DOMAIN:-localhost}}
     # No published port: only Caddy can reach the app, so forwarded headers can't be faked.
 
   mysql:
     image: mysql:8.4
     restart: unless-stopped
+    # Store and render TIMESTAMP values in UTC (order timestamps, statistics day boundaries).
+    command: ["mysqld", "--default-time-zone=+00:00"]
     environment:
-      TZ: Africa/Casablanca
+      TZ: UTC
       MYSQL_DATABASE: vitrina
       MYSQL_USER: vitrina
       MYSQL_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env.prod}

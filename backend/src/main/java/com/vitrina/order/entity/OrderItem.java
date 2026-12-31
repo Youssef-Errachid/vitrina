@@ -43,6 +43,7 @@ public class OrderItem {
     }
 
     public Long getId() { return id; }
+    public CustomerOrder getOrder() { return order; }
     public Product getProduct() { return product; }
     public int getQuantity() { return quantity; }
     public BigDecimal getUnitPrice() { return unitPrice; }

@@ -76,7 +76,7 @@ class OrderRateLimitTest {
 
     private OrderRequest request(String phone) {
         return new OrderRequest(publishedId, 1, "Sara", phone, "Rabat", "12 rue Example",
-                null, null, false, null, null, null);
+                null, null, null, false, null, null, null);
     }
 
     private void assertTooManyOrders(String phone, String ip) {
@@ -93,6 +93,23 @@ class OrderRateLimitTest {
 
         assertTooManyOrders("+212612345678", "203.0.113.4");
         assertEquals(3, orders.count());
+    }
+
+
+    @Test
+    void invalidPhone_doesNotConsumeTheIpAllowance() {
+        for (int i = 0; i < 5; i++) {
+            ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                    () -> orderService.create(request("not-a-phone"), client("203.0.113.70")));
+            assertEquals(HttpStatus.BAD_REQUEST, error.getStatusCode());
+        }
+
+        // The IP still gets its full 30-order allowance after the rejected attempts.
+        for (int i = 0; i < 30; i++) {
+            orderService.create(request(String.format("06%08d", i)), client("203.0.113.70"));
+        }
+        assertTooManyOrders("0699999999", "203.0.113.70");
+        assertEquals(30, orders.count());
     }
 
     @Test

@@ -31,7 +31,7 @@ Vitrina is a web application for a single store. Each product has its own intera
 
 ### 4.2 Ordering
 
-- Order form: name, WhatsApp number, city, address, quantity.
+- Order form: name, WhatsApp number, city, address (optional), quantity.
 - Cash on delivery.
 - After submission, a confirmation message with a button that opens WhatsApp with a prefilled message.
 - The admin contacts the customer on WhatsApp to confirm the order and arrange delivery.
@@ -45,7 +45,7 @@ Vitrina is a web application for a single store. Each product has its own intera
 - Choose a template and preview it before publishing.
 - Product status: draft or published.
 - Choose whether a product appears on the home page (`show_on_home`) and manually choose its related products.
-- Order list with a WhatsApp contact button and statuses: new, confirmed, shipped, delivered, cancelled, returned.
+- Order list with a WhatsApp contact button, search, pagination, CSV export, order editing and statuses: new, no answer, confirmed, shipped, delivered, cancelled, returned.
 - Statistics: visits, orders and conversion rate per product.
 
 ## 5. Templates
@@ -85,7 +85,7 @@ Vitrina is a web application for a single store. Each product has its own intera
 | product_translation | product_id, lang, name, description |
 | media | id, product_id, type, url, position |
 | template | id, code, name, preview_url |
-| customer_order | id, customer_name, phone, city, address, status, created_at |
+| customer_order | id, customer_name, phone, city, address, lang, status, note, duplicate_of_order_id, created_at |
 | order_item | order_id, product_id, quantity, unit_price |
 | page_visit | product_id, visit_date, visit_count |
 Product features and FAQ entries will be added to the data model during the design phase.
