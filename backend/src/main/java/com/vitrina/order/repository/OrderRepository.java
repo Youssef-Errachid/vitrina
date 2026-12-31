@@ -12,9 +12,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 public interface OrderRepository extends JpaRepository<CustomerOrder, Long> {
-    List<CustomerOrder> findAllByOrderByCreatedAtDescIdDesc();
-    List<CustomerOrder> findByStatusOrderByCreatedAtDescIdDesc(OrderStatus status);
-
     // Earlier order with the same phone and product, ignoring cancelled orders, within the window.
     @Query("""
             select o from CustomerOrder o join o.items i

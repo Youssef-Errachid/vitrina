@@ -65,7 +65,7 @@ class TelegramBotNotifierTest {
                 .andExpect(jsonPath("$.text").value(containsString("المدينة: الرباط")))
                 .andExpect(jsonPath("$.text").value(containsString("الحملة: spring")))
                 .andExpect(jsonPath("$.text").value(containsString("#70")))
-                .andExpect(jsonPath("$.text").value(containsString("https://shop.example/admin/orders?q=77")))
+                .andExpect(jsonPath("$.text").value(containsString("https://shop.example/admin/orders?q=%2377")))
                 .andExpect(jsonPath("$.text").value(not(containsString("Sara"))))
                 .andRespond(withSuccess("{\"ok\":true}", MediaType.APPLICATION_JSON));
 
@@ -113,6 +113,6 @@ class TelegramBotNotifierTest {
                 1L, Map.of("fr", "Basket"), 1, new BigDecimal("199.00"), "Rabat", null, null));
         org.junit.jupiter.api.Assertions.assertFalse(text.contains("الحملة"));
         org.junit.jupiter.api.Assertions.assertFalse(text.contains("مكرر"));
-        org.junit.jupiter.api.Assertions.assertTrue(text.contains("https://shop.example/admin/orders?q=1"));
+        org.junit.jupiter.api.Assertions.assertTrue(text.contains("https://shop.example/admin/orders?q=%231"));
     }
 }

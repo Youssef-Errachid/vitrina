@@ -1,5 +1,7 @@
 package com.vitrina.order.tracking;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
@@ -15,6 +17,8 @@ import java.util.Map;
 @Component
 public class RestClientMetaCapiClient implements MetaCapiClient {
 
+    private static final Logger log = LoggerFactory.getLogger(RestClientMetaCapiClient.class);
+
     private final MetaCapiSettings settings;
     private final RestClient http;
 
@@ -27,6 +31,7 @@ public class RestClientMetaCapiClient implements MetaCapiClient {
     RestClientMetaCapiClient(MetaCapiSettings settings, RestClient http) {
         this.settings = settings;
         this.http = http;
+        log.info("Meta CAPI {}", settings.enabled() ? "enabled" : "disabled");
     }
 
     private static RestClient buildClient() {
