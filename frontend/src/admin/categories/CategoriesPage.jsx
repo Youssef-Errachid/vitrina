@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../lib/api'
 import { byLang, displayName, LANGS } from '../../lib/langs'
@@ -7,10 +7,9 @@ import { useAdminLang } from '../adminLangContext'
 import { adminLangLabel } from '../i18n'
 import { invalidateAdminQueries } from '../invalidation'
 import { ListSearch, Pagination, SortControls } from '../listControls'
-import { useAdminListState, useClampPage } from '../listState'
+import { useAdminListState, useClampPage, useScrollToTopOnPageChange } from '../listState'
 import { Button, Card, ErrorMessage, Field, inputClass, Loading, PageHeader } from '../ui'
 
-const PAGE_SIZE = 20
 const EMPTY = { id: null, slug: '', names: byLang(() => '') }
 
 export default function CategoriesPage() {
@@ -18,14 +17,15 @@ export default function CategoriesPage() {
   const queryClient = useQueryClient()
   const [form, setForm] = useState(EMPTY)
   const list = useAdminListState({ defaultSort: 'slug', defaultDir: 'asc' })
-  const { q, search, setSearch, page, setPage, sort, dir, setSort, toggleDir } = list
+  const { q, search, setSearch, page, setPage, size, setSize, sort, dir, setSort, toggleDir } = list
+  const listTopRef = useRef(null)
 
   const categories = useQuery({
-    queryKey: ['categories', { q, page, sort, dir, lang }],
+    queryKey: ['categories', { q, page, size, sort, dir, lang }],
     queryFn: () => {
       const query = new URLSearchParams({
         page: String(page),
-        size: String(PAGE_SIZE),
+        size: String(size),
         lang,
         sort,
         dir,
@@ -38,6 +38,7 @@ export default function CategoriesPage() {
   })
 
   useClampPage(categories, page, setPage)
+  useScrollToTopOnPageChange(page, listTopRef)
 
   const save = useMutation({
     mutationFn: ({ id, slug, names }) =>
@@ -154,7 +155,7 @@ export default function CategoriesPage() {
         </p>
       ) : (
         <>
-          <ul className="space-y-2">
+          <ul ref={listTopRef} className="scroll-mt-28 space-y-2">
             {items.map((c) => (
               <li key={c.id}>
                 <Card className="flex flex-wrap items-center justify-between gap-3">
@@ -194,7 +195,10 @@ export default function CategoriesPage() {
             <Pagination
               page={page}
               totalPages={categories.data?.totalPages ?? 0}
+              totalItems={categories.data?.totalItems ?? 0}
+              size={size}
               onPageChange={setPage}
+              onSizeChange={setSize}
             />
           </div>
         </>

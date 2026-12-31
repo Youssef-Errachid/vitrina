@@ -1,11 +1,36 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 
 const SEARCH_DELAY = 350
 
+export const PAGE_SIZES = [10, 20, 50, 100]
+export const DEFAULT_PAGE_SIZE = 20
+
+// Natural direction for each sortable field: names/text ascending, dates/numbers descending.
+const NATURAL_DIRECTIONS = {
+  name: 'asc',
+  customerName: 'asc',
+  city: 'asc',
+  slug: 'asc',
+  status: 'asc',
+  id: 'desc',
+  price: 'desc',
+  productCount: 'desc',
+  createdAt: 'desc',
+  visits: 'desc',
+  orders: 'desc',
+  units: 'desc',
+  conversionRate: 'desc',
+}
+
 function parsePage(value) {
   const page = Number.parseInt(value ?? '0', 10)
   return Number.isFinite(page) && page >= 0 ? page : 0
+}
+
+function parseSize(value) {
+  const size = Number(value)
+  return Number.isInteger(size) && PAGE_SIZES.includes(size) ? size : DEFAULT_PAGE_SIZE
 }
 
 // Shared URL state for every admin list: page, sort, direction, search and named filters.
@@ -14,6 +39,7 @@ export function useAdminListState({ defaultSort, defaultDir = 'asc', filters = {
   const [params, setParams] = useSearchParams()
   const q = params.get('q') ?? ''
   const page = parsePage(params.get('page'))
+  const size = parseSize(params.get('size'))
   const sort = params.get('sort') || defaultSort
   const rawDir = params.get('dir')
   const dir = rawDir === 'asc' || rawDir === 'desc' ? rawDir : defaultDir
@@ -63,8 +89,20 @@ export function useAdminListState({ defaultSort, defaultDir = 'asc', filters = {
   }
 
   function setSort(nextSort) {
+    const nextDir =
+      nextSort === sort ? dir : (NATURAL_DIRECTIONS[nextSort] ?? defaultDir)
     update((next) => {
       next.set('sort', nextSort)
+      next.set('dir', nextDir)
+      next.delete('page')
+    })
+  }
+
+  function setSize(nextSize) {
+    const parsed = Number(nextSize)
+    if (!PAGE_SIZES.includes(parsed)) return
+    update((next) => {
+      next.set('size', String(parsed))
       next.delete('page')
     })
   }
@@ -95,6 +133,8 @@ export function useAdminListState({ defaultSort, defaultDir = 'asc', filters = {
     setSearch,
     page,
     setPage,
+    size,
+    setSize,
     sort,
     setSort,
     dir,
@@ -103,6 +143,19 @@ export function useAdminListState({ defaultSort, defaultDir = 'asc', filters = {
     filters: filterValues,
     setFilter,
   }
+}
+
+// Scroll the list to the top after a user page change, never on background refetches.
+export function useScrollToTopOnPageChange(page, targetRef) {
+  const previousPage = useRef(page)
+  useEffect(() => {
+    if (previousPage.current === page) return
+    previousPage.current = page
+    const target = targetRef.current
+    if (!target) return
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    target.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' })
+  }, [page, targetRef])
 }
 
 // If deleting rows (or following an old URL) points past the last page, move to the last existing page.

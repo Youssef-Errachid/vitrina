@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { api } from '../../lib/api'
@@ -5,10 +6,9 @@ import { formatMAD } from '../../lib/format'
 import { displayName } from '../../lib/langs'
 import { useAdminLang } from '../adminLangContext'
 import { ListSearch, ListSelect, Pagination, SortControls } from '../listControls'
-import { useAdminListState, useClampPage } from '../listState'
+import { useAdminListState, useClampPage, useScrollToTopOnPageChange } from '../listState'
 import { ErrorMessage, PageHeader } from '../ui'
 
-const PAGE_SIZE = 20
 
 const BADGE_CLASS =
   'inline-flex items-center rounded-login-full border px-login-gutter-sm py-0.5 font-login-mono text-login-mono-sm'
@@ -20,12 +20,13 @@ export default function ProductsPage() {
     defaultDir: 'desc',
     filters: { status: '', categoryId: '', templateId: '', showOnHome: '' },
   })
-  const { q, search, setSearch, page, setPage, sort, dir, setSort, toggleDir, filters, setFilter } = list
+  const { q, search, setSearch, page, setPage, size, setSize, sort, dir, setSort, toggleDir, filters, setFilter } = list
+  const listTopRef = useRef(null)
 
   const products = useQuery({
-    queryKey: ['products', { q, page, sort, dir, lang, filters }],
+    queryKey: ['products', { q, page, size, sort, dir, lang, filters }],
     queryFn: () => {
-      const query = new URLSearchParams({ page: String(page), size: String(PAGE_SIZE), lang, sort, dir })
+      const query = new URLSearchParams({ page: String(page), size: String(size), lang, sort, dir })
       if (q) query.set('q', q)
       for (const [key, value] of Object.entries(filters)) {
         if (value) query.set(key, value)
@@ -44,6 +45,7 @@ export default function ProductsPage() {
   const templateName = (code) => templates.data?.find((t) => t.code === code)?.name ?? code
 
   useClampPage(products, page, setPage)
+  useScrollToTopOnPageChange(page, listTopRef)
 
   const items = products.data?.items ?? []
   const count = products.data?.totalItems
@@ -150,7 +152,7 @@ export default function ProductsPage() {
         </section>
       ) : (
         <>
-          <ul className="grid grid-cols-1 gap-login-gutter-lg md:grid-cols-2">
+          <ul ref={listTopRef} className="scroll-mt-28 grid grid-cols-1 gap-login-gutter-lg md:grid-cols-2">
             {items.map((p) => (
               <li key={p.id} className="min-w-0">
                 <ProductCard product={p} templateName={templateName} />
@@ -160,7 +162,10 @@ export default function ProductsPage() {
           <Pagination
             page={page}
             totalPages={products.data?.totalPages ?? 0}
+            totalItems={products.data?.totalItems ?? 0}
+            size={size}
             onPageChange={setPage}
+            onSizeChange={setSize}
           />
         </>
       )}

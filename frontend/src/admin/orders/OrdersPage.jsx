@@ -1,16 +1,16 @@
+import { useRef } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, apiDownload } from '../../lib/api'
 import { useAdminLang } from '../adminLangContext'
 import { statusLabel } from '../i18n'
 import { invalidateAdminQueries } from '../invalidation'
 import { ListSearch, ListSelect, Pagination, SortControls } from '../listControls'
-import { useAdminListState, useClampPage } from '../listState'
+import { useAdminListState, useClampPage, useScrollToTopOnPageChange } from '../listState'
 import { ErrorMessage, PageHeader } from '../ui'
 import { useTabVisible } from '../useTabVisible'
 import OrderCard from './OrderCard'
 import { ORDER_STATUSES } from './orderStatus'
 
-const PAGE_SIZE = 20
 
 export default function OrdersPage() {
   const { t } = useAdminLang()
@@ -21,15 +21,16 @@ export default function OrdersPage() {
     defaultDir: 'desc',
     filters: { status: '' },
   })
-  const { q, search, setSearch, page, setPage, sort, dir, setSort, toggleDir, filters, setFilter } = list
+  const { q, search, setSearch, page, setPage, size, setSize, sort, dir, setSort, toggleDir, filters, setFilter } = list
+  const listTopRef = useRef(null)
   const { status } = filters
 
   const orders = useQuery({
-    queryKey: ['orders', { status, q, sort, dir, page, size: PAGE_SIZE }],
+    queryKey: ['orders', { status, q, sort, dir, page, size }],
     queryFn: () => {
       const query = new URLSearchParams({
         page: String(page),
-        size: String(PAGE_SIZE),
+        size: String(size),
         sort,
         dir,
       })
@@ -43,6 +44,7 @@ export default function OrdersPage() {
   })
 
   useClampPage(orders, page, setPage)
+  useScrollToTopOnPageChange(page, listTopRef)
 
   const changeStatus = useMutation({
     mutationFn: ({ id, next }) => api(`/admin/orders/${id}/status`, { method: 'PATCH', body: { status: next } }),
@@ -154,7 +156,7 @@ export default function OrdersPage() {
         </section>
       ) : (
         <>
-          <section aria-label={t('orderList')} className="flex flex-col gap-login-gutter-md">
+          <section ref={listTopRef} aria-label={t('orderList')} className="scroll-mt-28 flex flex-col gap-login-gutter-md">
             {items.map((order) => (
               <OrderCard
                 key={order.id}
@@ -169,7 +171,10 @@ export default function OrdersPage() {
           <Pagination
             page={page}
             totalPages={orders.data?.totalPages ?? 0}
+            totalItems={orders.data?.totalItems ?? 0}
+            size={size}
             onPageChange={setPage}
+            onSizeChange={setSize}
           />
         </>
       )}
