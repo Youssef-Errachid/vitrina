@@ -29,6 +29,14 @@ export default function ClosingBanner({ showCollection = true }) {
           >
             {t(banner.title)}
           </h2>
+          {banner.body && (
+            <p
+              data-anim="banner-body"
+              className="max-w-xl font-login-body text-login-body-md text-login-warm-sand"
+            >
+              {t(banner.body)}
+            </p>
+          )}
           {showCollection && (
             <PillLink href="#collection" arrow magnetic>
               {t(banner.cta)}

@@ -42,15 +42,17 @@ TELEGRAM_CHAT_ID=
 APP_PUBLIC_URL=http://localhost:8080
 \`\`\`
 
-`frontend/.env`: `VITE_STORE_WHATSAPP=0612345678` (the store's WhatsApp number, shown to customers)
-and `VITE_META_PIXEL_ID=` (Meta Pixel ID; empty disables Pixel events silently).
+The store's WhatsApp number, Meta Pixel ID and page texts come from the store
+settings (database, editable in /admin/settings) instead of `frontend/.env`.
+Enter them once in the Settings page; visitors see them without a new build.
 
 Meta tracking is consent-based and optional:
 - Without explicit consent nothing is loaded or sent: no `fbevents.js`, no `_fbp`/`_fbc` cookies, no Pixel or CAPI events.
-- `VITE_META_PIXEL_ID` (frontend build-time) enables the browser Pixel on `/p/{slug}` only.
+- The browser Pixel ID is the store setting (editable in /admin/settings); it is used on `/p/{slug}` only.
 - `META_PIXEL_ID` and `META_CAPI_ACCESS_TOKEN` (backend, also in `.env.prod`) enable server-side
   Purchase events through the Conversions API. `META_GRAPH_API_VERSION` defaults to `v23.0`;
-  `META_TEST_EVENT_CODE` is optional and only for Meta Events Manager test events.
+  `META_TEST_EVENT_CODE` is optional and only for Meta Events Manager test events. The backend
+  Conversions API falls back to `META_PIXEL_ID` when the store setting is empty.
 - Leave any value empty to disable that part. Never commit real tokens.
 
 Telegram new-order notifications are optional: set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` to enable

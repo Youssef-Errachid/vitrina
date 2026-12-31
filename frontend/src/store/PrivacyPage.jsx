@@ -6,23 +6,35 @@ import {
   setConsent,
   subscribeConsent,
 } from '../lib/consent'
+import { renderPlaceholderLines } from '../lib/settings'
 import { useLang } from './useLang'
+import { useStoreSettings } from './useStoreSettings'
 
 function Section({ title, children }) {
   return (
     <section className="space-y-2">
       <h2 className="text-xl font-bold">{title}</h2>
-      <p className="leading-relaxed text-slate-700">{children}</p>
+      <p className="space-y-1 leading-relaxed text-slate-700">{children}</p>
     </section>
   )
 }
 
+function PlaceholderLines({ lines }) {
+  return lines.map((line) => (
+    <span key={line} className="block">{line}</span>
+  ))
+}
+
 // Public privacy policy (ar/fr/en) with a live control to change or withdraw consent.
+// Legal name, address, email, retention period and CNDP number come from the store
+// settings; a line whose value is empty is hidden (no brackets shown to visitors).
 export default function PrivacyPage() {
   const { lang, t } = useLang()
   const [choice, setChoice] = useState(getConsent)
+  const settings = useStoreSettings()
 
   useEffect(() => subscribeConsent(setChoice), [])
+
   useEffect(() => {
     document.title = `${t('privacyTitle')} · Vitrina`
   }, [t])
@@ -32,6 +44,10 @@ export default function PrivacyPage() {
     : choice === CONSENT_DENIED
       ? t('privacyStatusDenied')
       : t('privacyStatusUnset')
+
+  const retentionLines = renderPlaceholderLines(t('privacyRetentionBody'), settings, lang)
+  const rightsLines = renderPlaceholderLines(t('privacyRightsBody'), settings, lang)
+  const contactLines = renderPlaceholderLines(t('privacyContactBody'), settings, lang)
 
   return (
     <main className="min-h-screen bg-white px-4 py-10 text-slate-900">
@@ -51,9 +67,17 @@ export default function PrivacyPage() {
         <Section title={t('privacyAttributionTitle')}>{t('privacyAttributionBody')}</Section>
         <Section title={t('privacyMetaTitle')}>{t('privacyMetaBody')}</Section>
         <Section title={t('privacySharingTitle')}>{t('privacySharingBody')}</Section>
-        <Section title={t('privacyRetentionTitle')}>{t('privacyRetentionBody')}</Section>
-        <Section title={t('privacyRightsTitle')}>{t('privacyRightsBody')}</Section>
-        <Section title={t('privacyContactTitle')}>{t('privacyContactBody')}</Section>
+        <Section title={t('privacyRetentionTitle')}>
+          <PlaceholderLines lines={retentionLines} />
+        </Section>
+        <Section title={t('privacyRightsTitle')}>
+          <PlaceholderLines lines={rightsLines} />
+        </Section>
+        {contactLines.length > 0 && (
+          <Section title={t('privacyContactTitle')}>
+            <PlaceholderLines lines={contactLines} />
+          </Section>
+        )}
 
         <section className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
           <h2 className="text-xl font-bold">{t('privacyConsentTitle')}</h2>

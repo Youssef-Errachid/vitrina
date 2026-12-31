@@ -91,6 +91,10 @@ const router = createBrowserRouter([
             lazy: loadComponent(() => import('./admin/stats/StatsPage.jsx')),
           },
           {
+            path: 'settings',
+            lazy: loadComponent(() => import('./admin/settings/SettingsPage.jsx')),
+          },
+          {
             path: '*',
             lazy: loadNamed(() => import('./notfound/NotFound.jsx'), 'AdminNotFound'),
           },

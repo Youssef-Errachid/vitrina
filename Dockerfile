@@ -7,7 +7,8 @@ WORKDIR /build/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 COPY frontend/ ./
-# frontend/.env (VITE_STORE_WHATSAPP) is read here
+# Store settings (WhatsApp number, Meta Pixel ID, texts) come from the database
+# and are editable in /admin/settings; frontend/.env no longer holds them.
 RUN npx vite build --outDir /build/static --emptyOutDir
 
 # 2. Spring Boot jar, with the React files in static/
