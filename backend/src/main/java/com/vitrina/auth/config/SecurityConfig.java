@@ -39,6 +39,9 @@ public class SecurityConfig {
                         // PageController returns the React 404 page with HTTP 404 for unknown routes.
                         .requestMatchers(HttpMethod.GET, "/**").permitAll()
                         .anyRequest().denyAll())
+                // The admin shows template previews in an iframe of this same site.
+                // Other sites still cannot frame our pages.
+                .headers(h -> h.frameOptions(frame -> frame.sameOrigin()))
                 .oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults()))
                 .build();
     }
