@@ -52,4 +52,11 @@ class CacheHeadersTest {
                 .andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", containsString("no-store")));
     }
+
+    @Test
+    void html_canOnlyBeFramedByTheSameSite() throws Exception {
+        mockMvc.perform(get("/"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("X-Frame-Options", "SAMEORIGIN"));
+    }
 }
