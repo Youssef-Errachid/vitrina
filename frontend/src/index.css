@@ -254,6 +254,7 @@
   print-color-adjust: exact;
 }
 
-.login-select[dir="rtl"] {
+/* Follow the select's own resolved direction (inherited RTL, or an explicit dir="ltr" inside RTL). */
+.login-select:dir(rtl) {
   background-position: left 0.5rem center;
 }

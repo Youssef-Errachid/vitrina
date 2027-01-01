@@ -1305,7 +1305,16 @@ export function translateAdmin(lang, key, vars = {}) {
 }
 
 function interpolate(text, vars) {
-  return String(text).replace(/\{(\w+)\}/g, (_, name) => vars[name] ?? '')
+  const parts = String(text).split(/(\{\w+\})/g)
+  let hasNode = false
+  const values = parts.map((part) => {
+    const match = /^\{(\w+)\}$/.exec(part)
+    if (!match) return part
+    const value = vars[match[1]] ?? ''
+    if (typeof value !== 'string' && typeof value !== 'number') hasNode = true
+    return value
+  })
+  return hasNode ? values : values.join('')
 }
 
 const cap = (value) => value.charAt(0).toUpperCase() + value.slice(1)

@@ -3,7 +3,11 @@
 .idea
 **/node_modules
 **/target
-frontend/dist
-backend/.env
+**/dist
+**/build
 backend/src/main/resources/static
-.env.prod
+# Never include any .env file in the image context except frontend/.env
+**/.env
+**/.env.*
+**/*.env
+!frontend/.env

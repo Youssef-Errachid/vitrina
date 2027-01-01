@@ -2,11 +2,13 @@ package com.vitrina.order.tracking;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.scheduling.annotation.Async;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClientResponseException;
 
 import java.time.Instant;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
 
 // Runs off the HTTP request thread and after the order transaction has committed.
 @Service
@@ -16,14 +18,20 @@ public class MetaCapiDispatcher {
 
     private final MetaCapiClient client;
     private final MetaCapiSettings settings;
+    private final Executor executor;
 
-    public MetaCapiDispatcher(MetaCapiClient client, MetaCapiSettings settings) {
+    public MetaCapiDispatcher(MetaCapiClient client, MetaCapiSettings settings,
+                              @Qualifier("metaCapiExecutor") Executor executor) {
         this.client = client;
         this.settings = settings;
+        this.executor = executor;
     }
 
-    @Async("metaCapiExecutor")
-    public void dispatch(OrderSavedEvent event) {
+    public CompletableFuture<Void> dispatch(OrderSavedEvent event) {
+        return CompletableFuture.runAsync(() -> send(event), executor);
+    }
+
+    private void send(OrderSavedEvent event) {
         if (!event.consent() || !settings.enabled() || event.eventId() == null || event.eventId().isBlank()) {
             return;
         }

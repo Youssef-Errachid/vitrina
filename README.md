@@ -94,6 +94,43 @@ Notes:
   timezone database and has no DST. `./mvnw spring-boot:run` and `./mvnw test` use UTC automatically.
 - Data lives in Docker volumes (`mysql_data`, `caddy_data`). Images and videos are in Cloudinary.
 
+## Deploy on Vercel
+
+Deploy the root `Dockerfile` on Vercel's Container Runtime, with TiDB Cloud Starter for MySQL and Upstash Redis.
+Configure the following environment variables in the Vercel project:
+
+| Variable | Purpose |
+| --- | --- |
+| `PORT` | HTTP port provided by Vercel (locally defaults to 8080) |
+| `SPRING_DATASOURCE_URL` | TiDB Cloud Starter JDBC URL |
+| `SPRING_DATASOURCE_USERNAME` | TiDB Cloud Starter username |
+| `SPRING_DATASOURCE_PASSWORD` | TiDB Cloud Starter password |
+| `DB_POOL_MAX_SIZE` | HikariCP maximum pool size |
+| `DB_POOL_MIN_IDLE` | HikariCP minimum idle connections |
+| `DB_POOL_MAX_LIFETIME` | HikariCP maximum connection lifetime in ms |
+| `DB_POOL_CONNECTION_TIMEOUT` | HikariCP connection timeout in ms |
+| `SPRING_DATA_REDIS_HOST` | Upstash Redis host |
+| `SPRING_DATA_REDIS_PORT` | Upstash Redis port |
+| `SPRING_DATA_REDIS_PASSWORD` | Upstash Redis password |
+| `SPRING_DATA_REDIS_SSL_ENABLED` | Enable TLS for Upstash Redis |
+| `SPRING_DATA_REDIS_CONNECT_TIMEOUT` | Redis connect timeout (defaults to 2s) |
+| `SPRING_DATA_REDIS_TIMEOUT` | Redis command timeout (defaults to 2s) |
+| `JWT_SECRET` | JWT signing secret |
+| `ADMIN_EMAIL` | Admin email created on first start when the admin table is empty |
+| `ADMIN_PASSWORD` | Admin password created on first start when the admin table is empty |
+| `CLOUDINARY_CLOUD_NAME` | Cloudinary cloud name |
+| `CLOUDINARY_API_KEY` | Cloudinary API key |
+| `CLOUDINARY_API_SECRET` | Cloudinary API secret |
+| `META_PIXEL_ID` | Meta Pixel ID (optional) |
+| `META_CAPI_ACCESS_TOKEN` | Meta Conversions API token (optional) |
+| `META_GRAPH_API_VERSION` | Meta Graph API version (optional) |
+| `META_TEST_EVENT_CODE` | Meta test event code (optional) |
+| `TELEGRAM_BOT_TOKEN` | Telegram bot token (optional) |
+| `TELEGRAM_CHAT_ID` | Telegram chat ID (optional) |
+| `APP_PUBLIC_URL` | Public store URL used in admin links |
+| `SERVER_FORWARD_HEADERS_STRATEGY` | Opt-in Spring forwarded-headers strategy behind the proxy |
+| `APP_BACKGROUND_AWAIT_MS` | Max ms to wait for Telegram/Meta after order commit (defaults to 0 = no wait) |
+
 ## Product templates
 
 Each product landing page is rendered by a template (Template 01 `marketplace`, Template 02 `editorial`).

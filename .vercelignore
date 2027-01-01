@@ -1,0 +1,8 @@
+# Never upload secrets, git metadata or local build folders with the Vercel CLI
+.git
+.env.prod
+backend/.env
+**/node_modules
+**/target
+**/dist
+**/build

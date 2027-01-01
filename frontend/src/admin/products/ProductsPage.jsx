@@ -228,11 +228,11 @@ function ProductCard({ product, templateName }) {
 
         <p className="flex flex-wrap items-baseline gap-login-gutter-sm">
           <span className="font-login-label text-login-label-lg text-login-on-surface tabular-nums">
-            {formatMAD(product.price)}
+            <bdi dir="ltr">{formatMAD(product.price)}</bdi>
           </span>
           {hasOldPrice && (
             <span className="font-login-body text-login-body-md text-login-warm-chestnut line-through tabular-nums">
-              {formatMAD(product.oldPrice)}
+              <bdi dir="ltr">{formatMAD(product.oldPrice)}</bdi>
             </span>
           )}
         </p>

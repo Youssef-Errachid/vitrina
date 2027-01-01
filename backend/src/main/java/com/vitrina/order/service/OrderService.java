@@ -1,5 +1,6 @@
 package com.vitrina.order.service;
 
+import com.vitrina.order.OrderPlacedEvent;
 import com.vitrina.order.dto.OrderRequest;
 import com.vitrina.order.dto.OrderRequest.AttributionRequest;
 import com.vitrina.order.dto.OrderResponse;
@@ -109,7 +110,7 @@ public class OrderService {
                 fbclid);
         order.addItem(product, request.quantity(), product.getPrice());
         CustomerOrder saved = orders.save(order);
-        publisher.publishEvent(new OrderSavedEvent(
+        OrderSavedEvent tracking = new OrderSavedEvent(
                 saved.getId(),
                 product.getId(),
                 saved.getTotal(),
@@ -122,8 +123,8 @@ public class OrderService {
                 resolveEventSourceUrl(clean(request.pageUrl(), 2048), product.getSlug(), client),
                 fbclid,
                 clean(client.clientIp(), 64),
-                clean(client.userAgent(), 500)));
-        publisher.publishEvent(new OrderNotificationEvent(
+                clean(client.userAgent(), 500));
+        OrderNotificationEvent notification = new OrderNotificationEvent(
                 saved.getId(),
                 product.getTranslations().entrySet().stream()
                         .collect(Collectors.toMap(Map.Entry::getKey, entry -> entry.getValue().getName())),
@@ -131,7 +132,8 @@ public class OrderService {
                 saved.getTotal(),
                 saved.getCity(),
                 utmCampaign,
-                duplicateOf));
+                duplicateOf);
+        publisher.publishEvent(new OrderPlacedEvent(tracking, notification));
         return mapper.toResponse(saved);
     }
 
