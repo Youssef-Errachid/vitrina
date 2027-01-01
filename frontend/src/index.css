@@ -253,3 +253,7 @@
   background-size: 1.5em 1.5em;
   print-color-adjust: exact;
 }
+
+.login-select[dir="rtl"] {
+  background-position: left 0.5rem center;
+}

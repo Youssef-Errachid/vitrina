@@ -38,7 +38,12 @@ export default function AdminHeader({ onLogout }) {
       activeRect.left -
       navRect.left -
       (navRect.width - activeRect.width) / 2
-    nav.scrollLeft = Math.max(0, left)
+    // Clamp scroll position to valid range for both LTR and RTL.
+    // In LTR: scrollLeft ranges [0, maxScroll] (left to right).
+    // In RTL: scrollLeft ranges [0, maxScroll] (right to left, but same numeric range).
+    // Adding the upper bound prevents overflow in either direction.
+    const maxScroll = nav.scrollWidth - nav.clientWidth
+    nav.scrollLeft = Math.max(0, Math.min(maxScroll, left))
   }, [location.pathname])
 
   return (

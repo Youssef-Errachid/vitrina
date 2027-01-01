@@ -201,7 +201,7 @@ export default function OrderCard({ order, busy, saving, onChangeStatus, onUpdat
           <StatusBadge status={order.status} />
         </div>
         <p className="font-login-body text-login-body-md text-login-warm-chestnut tabular-nums">
-          {formatDate(order.createdAt)} · {order.city}
+          <bdi dir="ltr">{formatDate(order.createdAt)}</bdi> · <bdi>{order.city}</bdi>
         </p>
         <p className="font-login-body text-login-body-sm text-login-on-surface-variant">
           {t('customerLanguage')}:{' '}
@@ -209,7 +209,7 @@ export default function OrderCard({ order, busy, saving, onChangeStatus, onUpdat
         </p>
         <p className="font-login-mono text-login-mono-sm text-login-on-surface-variant tabular-nums">
           {order.address && <>{order.address} · </>}
-          <span dir="ltr">{order.phone}</span>
+          <bdi dir="ltr">{order.phone}</bdi>
         </p>
         {order.duplicateOfOrderId && (
           <p className="font-login-label text-login-label-sm text-login-warm-chestnut">
@@ -250,12 +250,12 @@ export default function OrderCard({ order, busy, saving, onChangeStatus, onUpdat
         {order.items.map((item) => (
           <p key={item.productId} className="font-login-body text-login-body-md text-login-on-surface">
             {displayName(item.productNames, lang)} × {item.quantity} ·{' '}
-            <span className="tabular-nums">{formatMAD(item.lineTotal)}</span>
+            <bdi className="tabular-nums">{formatMAD(item.lineTotal)}</bdi>
           </p>
         ))}
         <div className="flex flex-wrap items-baseline gap-login-gutter-sm">
           <span className="font-login-label text-login-label-lg text-login-on-surface tabular-nums">
-            {t('totalLabel')} {formatMAD(order.total)}
+            {t('totalLabel')} <bdi>{formatMAD(order.total)}</bdi>
           </span>
           <span className="font-login-body text-login-body-md text-login-warm-chestnut">
             {t('cashOnDelivery')}
