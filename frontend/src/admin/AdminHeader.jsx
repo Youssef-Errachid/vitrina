@@ -21,30 +21,67 @@ function navLinkClass({ isActive }) {
 }
 
 export default function AdminHeader({ onLogout }) {
-  const { t } = useAdminLang()
+  const { lang, t } = useAdminLang()
   const location = useLocation()
   const mobileNavRef = useRef(null)
 
   // Keep the active pill visible in the horizontally scrollable mobile nav.
   useEffect(() => {
     const nav = mobileNavRef.current
-    if (!nav || nav.clientWidth === 0) return
+    if (!nav) return undefined
     const active = nav.querySelector('[aria-current="page"]')
-    if (!active) return
-    const navRect = nav.getBoundingClientRect()
-    const activeRect = active.getBoundingClientRect()
-    const left =
-      nav.scrollLeft +
-      activeRect.left -
-      navRect.left -
-      (navRect.width - activeRect.width) / 2
-    // Clamp scroll position to valid range for both LTR and RTL.
-    // In LTR: scrollLeft ranges [0, maxScroll] (left to right).
-    // In RTL: scrollLeft ranges [0, maxScroll] (right to left, but same numeric range).
-    // Adding the upper bound prevents overflow in either direction.
-    const maxScroll = nav.scrollWidth - nav.clientWidth
-    nav.scrollLeft = Math.max(0, Math.min(maxScroll, left))
-  }, [location.pathname])
+    if (!active) return undefined
+
+    let frame = null
+    let disposed = false
+
+    const scrollToActive = () => {
+      if (nav.clientWidth === 0) return
+      const navRect = nav.getBoundingClientRect()
+      const activeRect = active.getBoundingClientRect()
+      const maxScroll = Math.max(0, nav.scrollWidth - nav.clientWidth)
+      const target =
+        nav.scrollLeft +
+        activeRect.left -
+        navRect.left -
+        (navRect.width - activeRect.width) / 2
+      // LTR scrollLeft spans [0, maxScroll]; RTL spans [-maxScroll, 0].
+      // Only scrollLeft is set, so the page never moves vertically.
+      nav.scrollLeft =
+        getComputedStyle(nav).direction === 'rtl'
+          ? Math.min(0, Math.max(-maxScroll, target))
+          : Math.max(0, Math.min(maxScroll, target))
+    }
+
+    const scheduleScroll = () => {
+      if (disposed) return
+      if (typeof requestAnimationFrame !== 'function') {
+        scrollToActive()
+        return
+      }
+      if (frame !== null) cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        frame = null
+        scrollToActive()
+      })
+    }
+
+    scheduleScroll()
+    // Re-measure once webfonts and the new direction/lang labels have settled.
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(scheduleScroll, () => {})
+    }
+    const observer =
+      typeof ResizeObserver === 'function' ? new ResizeObserver(scheduleScroll) : null
+    observer?.observe(nav)
+    observer?.observe(active)
+
+    return () => {
+      disposed = true
+      if (frame !== null) cancelAnimationFrame(frame)
+      observer?.disconnect()
+    }
+  }, [lang, location.pathname])
 
   return (
     <header className="sticky top-0 z-30 border-b border-login-warm-chestnut bg-login-espresso text-login-ivory-cream">

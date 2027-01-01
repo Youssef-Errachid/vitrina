@@ -158,7 +158,10 @@ export default function StatsPage() {
             />
           )}
           <p className="text-xs text-slate-500">
-            {t('statsFootnote', { from: stats.data.from, to: stats.data.to })}
+            {t('statsFootnote', {
+              from: <bdi key="from" dir="ltr">{stats.data.from}</bdi>,
+              to: <bdi key="to" dir="ltr">{stats.data.to}</bdi>,
+            })}
           </p>
         </div>
       )}

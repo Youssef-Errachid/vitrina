@@ -250,12 +250,12 @@ export default function OrderCard({ order, busy, saving, onChangeStatus, onUpdat
         {order.items.map((item) => (
           <p key={item.productId} className="font-login-body text-login-body-md text-login-on-surface">
             {displayName(item.productNames, lang)} × {item.quantity} ·{' '}
-            <bdi className="tabular-nums">{formatMAD(item.lineTotal)}</bdi>
+            <bdi dir="ltr" className="tabular-nums">{formatMAD(item.lineTotal)}</bdi>
           </p>
         ))}
         <div className="flex flex-wrap items-baseline gap-login-gutter-sm">
           <span className="font-login-label text-login-label-lg text-login-on-surface tabular-nums">
-            {t('totalLabel')} <bdi>{formatMAD(order.total)}</bdi>
+            {t('totalLabel')} <bdi dir="ltr">{formatMAD(order.total)}</bdi>
           </span>
           <span className="font-login-body text-login-body-md text-login-warm-chestnut">
             {t('cashOnDelivery')}
