@@ -20,7 +20,9 @@ RUN chmod +x mvnw && ./mvnw -q -B dependency:go-offline
 COPY backend/src src
 COPY --from=frontend /build/static src/main/resources/static
 # Tests run before deploying (./mvnw test), not in the image build.
-RUN ./mvnw -q -B package -DskipTests && cp target/*.jar /build/app.jar
+RUN ./mvnw -q -B package -DskipTests \
+ && java -Djarmode=tools -jar target/*.jar extract \
+      --destination /build/extracted --application-filename app.jar
 
 # 3. Small runtime image
 FROM eclipse-temurin:25-jre
@@ -29,7 +31,7 @@ FROM eclipse-temurin:25-jre
 ENV TZ=UTC
 RUN groupadd --system vitrina && useradd --system --gid vitrina vitrina
 WORKDIR /app
-COPY --from=backend /build/app.jar app.jar
+COPY --from=backend /build/extracted /app
 USER vitrina
 EXPOSE 8080
 ENTRYPOINT ["java", "-Duser.timezone=UTC", "-XX:MaxRAMPercentage=75", "-jar", "/app/app.jar"]
